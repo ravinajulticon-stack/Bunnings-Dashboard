@@ -5,13 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Bunnings — Sales per Model per Store</title>
 <style>
-  :root{
-    --bg:#0b0e14; --panel:#12161f; --panel-border:#232838;
-    --text:#e7eaf0; --muted:#8a92a6; --navy:#1f4e78;
-    --green:#2e9e5b; --amber:#e0b94f; --red:#c0392b;
-  }
+  :root { --bg: #F9F9F7; --panel: #FCFCFB; --panel-border: rgba(11,11,11,0.1); --text: #0B0B0B; --muted: #898781; --navy: #2A78D6; --green: #0CA30C; --amber: #E0B94F; --red: #D03B3B; }
   *{box-sizing:border-box;}
-  body{margin:0;background:var(--bg);color:var(--text);font-family:"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;}
   header{padding:22px 28px 14px;border-bottom:1px solid var(--panel-border);display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px;}
   header h1{margin:0;font-size:20px;font-weight:600;letter-spacing:.2px;}
   header .sub{color:var(--muted);font-size:12.5px;margin-top:4px;}
@@ -20,13 +16,13 @@
   .stale-badge{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;}
   .stale-badge.fresh{background:rgba(46,158,91,.15);color:var(--green);}
   .stale-badge.due{background:rgba(224,185,79,.15);color:var(--amber);}
-  .stale-badge.stale{background:rgba(192,57,43,.15);color:#e8776a;}
+  .stale-badge.stale{background:rgba(192,57,43,.15);color:#D03B3B;}
 
   .country-tabs{display:flex;gap:4px;padding:14px 28px 0;}
   .country-tabs button{background:var(--panel);border:1px solid var(--panel-border);color:var(--muted);
     font-family:inherit;font-size:13px;font-weight:600;padding:8px 20px;min-width:140px;text-align:center;
     border-radius:9px;cursor:pointer;transition:all .12s ease;}
-  .country-tabs button:hover{color:var(--text);border-color:#3a4256;}
+  .country-tabs button:hover{color:var(--text);border-color:rgba(11,11,11,0.3);}
   .country-tabs button.active{background:var(--navy);color:#fff;border-color:var(--navy);}
 
   .filters{display:flex;flex-wrap:wrap;gap:10px;padding:16px 28px;border-bottom:1px solid var(--panel-border);align-items:center;}
@@ -34,7 +30,7 @@
   .filter-label{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin-right:4px;align-self:center;}
   .chip{padding:6px 14px;border-radius:20px;background:var(--panel);border:1px solid var(--panel-border);
     color:var(--muted);font-size:12.5px;cursor:pointer;user-select:none;transition:all .12s ease;}
-  .chip:hover{border-color:#3a4256;color:var(--text);}
+  .chip:hover{border-color:rgba(11,11,11,0.3);color:var(--text);}
   .chip.active{background:var(--navy);color:#fff;border-color:var(--navy);}
   select,input[type=search]{background:var(--panel);color:var(--text);border:1px solid var(--panel-border);
     border-radius:8px;padding:6px 10px;font-size:12.5px;font-family:inherit;}
@@ -55,26 +51,26 @@
     cursor:pointer;text-transform:none;letter-spacing:0;}
   .toggle span.active{background:var(--navy);color:#fff;border-color:var(--navy);}
   .btn{font-family:inherit;font-size:12px;font-weight:600;padding:6px 14px;border-radius:8px;
-    border:1px solid var(--panel-border);background:#1a2030;color:var(--text);cursor:pointer;}
-  .btn:hover{border-color:#3a4256;}
+    border:1px solid var(--panel-border);background:#FCFCFB;color:var(--text);cursor:pointer;}
+  .btn:hover{border-color:rgba(11,11,11,0.3);}
 
   table{width:100%;border-collapse:collapse;font-size:13px;}
   th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--panel-border);white-space:nowrap;}
   th{color:var(--muted);font-weight:600;text-transform:uppercase;font-size:10.5px;letter-spacing:.5px;}
   td.num,th.num{text-align:right;}
-  tbody tr:hover td{background:#161b26;}
+  tbody tr:hover td{background:rgba(11,11,11,0.04);}
   .empty{color:var(--muted);font-size:13px;padding:20px 0;text-align:center;}
-  .zero{color:#3a4256;}
+  .zero{color:rgba(11,11,11,0.3);}
   .desc{color:var(--muted);font-size:12px;}
 
   /* matrix: sticky store column + sticky header */
   .matrix-wrap{max-height:70vh;overflow:auto;}
-  .matrix th{position:sticky;top:0;background:#151a25;z-index:2;}
-  .matrix th:first-child,.matrix td:first-child{position:sticky;left:0;background:#12161f;z-index:1;min-width:220px;}
+  .matrix th{position:sticky;top:0;background:#FCFCFB;z-index:2;}
+  .matrix th:first-child,.matrix td:first-child{position:sticky;left:0;background:#FCFCFB;z-index:1;min-width:220px;}
   .matrix th:first-child{z-index:3;}
-  .matrix td,.matrix th{border-right:1px solid #1c2230;}
+  .matrix td,.matrix th{border-right:1px solid rgba(11,11,11,0.08);}
 
-  #loadError{display:none;background:rgba(192,57,43,.12);border:1px solid var(--red);color:#f3a79c;
+  #loadError{display:none;background:rgba(192,57,43,.12);border:1px solid var(--red);color:#D03B3B;
     padding:12px 16px;border-radius:8px;margin-bottom:18px;font-size:13px;}
   .hint{color:var(--muted);font-size:11.5px;margin-top:10px;}
 
@@ -87,7 +83,7 @@
     select,input[type=search]{max-width:150px;}
   }
 </style>
-</head>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"></head>
 <body>
 
 <header>

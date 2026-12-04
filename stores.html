@@ -1,0 +1,1894 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bunnings Store Sales</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --page-bg:#f9f9f7;
+  --surface:#fcfcfb;
+  --surface-2:#ffffff;
+  --text-primary:#0b0b0b;
+  --text-secondary:#52514e;
+  --text-muted:#898781;
+  --border:rgba(11,11,11,0.10);
+  --grid:#e1e0d9;
+  --baseline:#c3c2b7;
+  --accent:#2a78d6;
+  --accent-soft:rgba(42,120,214,0.12);
+  --accent-wash:rgba(42,120,214,0.08);
+  --good:#0ca30c;
+  --critical:#d03b3b;
+  --warn:#b8860b;
+  --good-soft:rgba(12,163,12,0.12);
+  --warn-soft:rgba(184,134,11,0.14);
+  --critical-soft:rgba(208,59,59,0.12);
+  --shadow:0 1px 2px rgba(11,11,11,0.04), 0 8px 24px rgba(11,11,11,0.06);
+  --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a; --s4:#eda100; --s5:#e87ba4; --s6:#008300;
+  color-scheme:light;
+}
+/* Dark mode auto-switch removed (Sep 2026) — Jerald wants this dashboard to
+   always render in light mode, regardless of the viewer's OS/browser theme
+   setting, to match the Sales Rep Dashboard's look. The :root variables
+   above are now the only theme the page uses. */
+
+*{box-sizing:border-box;}
+html,body{background:var(--page-bg);}
+body{
+  color:var(--text-primary);
+  font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  padding-inline:16px;
+  padding-block:28px 48px;
+  margin:0;
+}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:22px;}
+
+/* ---------- Titlebar ---------- */
+.titlebar{background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow);padding:16px 22px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;}
+.dots{display:flex;gap:7px;flex:0 0 auto;}
+.dot{width:12px;height:12px;border-radius:50%;}
+.dot.red{background:#ff5f57;} .dot.yellow{background:#febc2e;} .dot.green{background:#28c840;}
+.titletext{flex:1 1 220px;min-width:0;}
+.titletext h1{font-size:16px;font-weight:600;margin:0;letter-spacing:-0.01em;}
+.titletext p{margin:2px 0 0;font-size:12.5px;color:var(--text-muted);}
+.toolbtns{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+.iconbtn{
+  display:inline-flex;align-items:center;gap:6px;
+  font-size:12px;font-weight:600;font-family:inherit;
+  color:var(--text-secondary);background:var(--surface-2);
+  border:1px solid var(--border);border-radius:9px;padding:7px 13px;cursor:pointer;
+}
+.iconbtn:hover{color:var(--text-primary);border-color:var(--accent);}
+.badge{font-size:11.5px;font-weight:600;color:var(--accent);background:var(--accent-soft);padding:5px 11px;border-radius:99px;white-space:nowrap;}
+.srcbadge{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;padding:5px 10px;border-radius:99px;white-space:nowrap;border:1px solid var(--border);color:var(--text-secondary);cursor:pointer;background:var(--surface-2);}
+.srcbadge .dot2{width:7px;height:7px;border-radius:50%;background:var(--text-muted);}
+.srcbadge.live .dot2{background:var(--good);}
+.srcbadge.live{color:var(--good);}
+.freshness{display:inline-flex;align-items:center;font-size:11px;font-weight:600;padding:5px 10px;border-radius:99px;white-space:nowrap;border:1px solid var(--border);background:var(--surface-2);color:var(--text-secondary);}
+.freshness.fresh{color:var(--good);border-color:transparent;background:var(--good-soft);}
+.freshness.due{color:var(--warn);border-color:transparent;background:var(--warn-soft);}
+.freshness.stale{color:var(--critical);border-color:transparent;background:var(--critical-soft);}
+
+/* ---------- KPI strip ---------- */
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow);padding:16px 18px;min-width:0;}
+.kpi .label{font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:0.04em;color:var(--text-muted);margin:0 0 8px;}
+.kpi .value{font-size:26px;font-weight:600;letter-spacing:-0.01em;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.kpi .sub{margin:4px 0 0;font-size:12px;color:var(--text-secondary);}
+
+/* ---------- Filter bar ---------- */
+.filterbar{background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow);padding:16px 20px;display:flex;flex-direction:column;gap:12px;}
+.filterrow{display:flex;align-items:center;gap:16px;flex-wrap:wrap;}
+.filtergroup{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.filtergroup .flabel{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.04em;color:var(--text-muted);margin-right:2px;}
+.seg{display:inline-flex;background:var(--surface-2);border:1px solid var(--border);border-radius:9px;padding:2px;gap:2px;}
+.seg button{
+  font-family:inherit;font-size:12px;font-weight:600;color:var(--text-secondary);
+  background:transparent;border:none;border-radius:7px;padding:6px 11px;cursor:pointer;
+}
+.seg button.active{background:var(--accent);color:#fff;}
+.pill{
+  font-family:inherit;font-size:12px;font-weight:600;color:var(--text-secondary);
+  background:var(--surface-2);border:1px solid var(--border);border-radius:99px;padding:6px 13px;cursor:pointer;
+}
+.pill.active{background:var(--accent-soft);color:var(--accent);border-color:var(--accent);}
+.range-custom{display:none;align-items:center;gap:6px;}
+.range-custom.show{display:flex;}
+.range-custom select{padding:6px 26px 6px 10px;font-size:12px;min-width:0;}
+
+.dropdown{position:relative;}
+.dropdown-btn{
+  font-family:inherit;font-size:12px;font-weight:600;color:var(--text-secondary);
+  background:var(--surface-2);border:1px solid var(--border);border-radius:9px;padding:7px 12px;cursor:pointer;
+  display:inline-flex;align-items:center;gap:6px;
+}
+.dropdown-btn.active{border-color:var(--accent);color:var(--accent);}
+.dropdown-panel{
+  display:none;position:absolute;top:calc(100% + 6px);left:0;z-index:20;
+  background:var(--surface-2);border:1px solid var(--border);border-radius:11px;box-shadow:var(--shadow);
+  padding:10px;width:280px;max-height:320px;overflow-y:auto;
+}
+.dropdown-panel.show{display:block;}
+.dropdown-panel input[type="text"]{
+  width:100%;padding:7px 10px;font-size:12.5px;font-family:inherit;border:1px solid var(--border);
+  border-radius:7px;background:var(--surface);color:var(--text-primary);margin-bottom:8px;
+}
+.dropdown-actions{display:flex;justify-content:space-between;margin-bottom:6px;}
+.linklike{font-size:11px;font-weight:600;color:var(--accent);background:none;border:none;cursor:pointer;font-family:inherit;padding:0;}
+.chk-row{display:flex;align-items:flex-start;gap:8px;padding:5px 2px;font-size:12.5px;cursor:pointer;border-radius:6px;}
+.chk-row:hover{background:var(--accent-wash);}
+.chk-row input{margin-top:2px;}
+.chk-row .ci-item{font-weight:600;display:block;}
+.chk-row .ci-desc{color:var(--text-muted);font-size:11px;display:block;}
+.filter-summary{font-size:12px;color:var(--text-muted);}
+.filter-summary b{color:var(--text-secondary);font-weight:600;}
+.reset-link{margin-left:auto;}
+.tag-online{font-size:10px;font-weight:700;color:var(--text-muted);background:var(--grid);padding:1px 6px;border-radius:5px;margin-left:6px;letter-spacing:0.02em;vertical-align:1px;}
+
+/* ---------- Panels ---------- */
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow);padding:20px 22px 22px;}
+.panel-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px;}
+.panel-head h2{font-size:14.5px;font-weight:600;margin:0;letter-spacing:-0.005em;}
+.panel-head .hint{font-size:12px;color:var(--text-muted);}
+
+/* ---------- Chart ---------- */
+.chart-wrap{position:relative;}
+.chart-wrap svg{width:100%;height:auto;display:block;overflow:visible;}
+.bar{fill:var(--accent);cursor:pointer;}
+.bar:hover{opacity:0.82;}
+.bar.zero{fill:var(--grid);}
+.gridline{stroke:var(--grid);stroke-width:1;shape-rendering:crispEdges;}
+.baseline{stroke:var(--baseline);stroke-width:1;shape-rendering:crispEdges;}
+.axis-label{fill:var(--text-muted);font-size:10.5px;font-family:inherit;}
+.value-label{fill:var(--text-secondary);font-size:10.5px;font-weight:600;font-family:inherit;}
+.line-path{fill:none;stroke-width:2;}
+.line-dot{cursor:pointer;}
+.empty-state{padding:40px 10px;text-align:center;color:var(--text-muted);font-size:13px;}
+
+.tooltip{
+  position:absolute;pointer-events:none;background:var(--text-primary);color:var(--page-bg);
+  font-size:11.5px;font-weight:600;padding:6px 10px;border-radius:8px;transform:translate(-50%,-115%);
+  white-space:nowrap;opacity:0;transition:opacity .1s ease;z-index:5;box-shadow:0 4px 14px rgba(0,0,0,0.25);
+}
+.tooltip .sub{display:block;font-weight:400;opacity:0.75;font-size:10.5px;margin-top:1px;}
+.tooltip.show{opacity:1;}
+
+/* ---------- Leaderboard ---------- */
+.board{display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:column;grid-template-rows:repeat(var(--board-rows,12),auto);gap:8px 22px;}
+.board-row{display:grid;grid-template-columns:20px 1fr auto;align-items:center;gap:9px;padding:7px 8px;border-radius:8px;cursor:pointer;background:transparent;border:1px solid transparent;}
+.board-row:hover{background:var(--accent-wash);}
+.board-row.active{background:var(--accent-soft);border-color:var(--accent);}
+.board-rank{font-size:11px;color:var(--text-muted);font-weight:600;text-align:right;}
+.board-main{min-width:0;}
+.board-name{font-size:13px;font-weight:500;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.board-track{height:5px;border-radius:99px;background:var(--grid);margin-top:5px;overflow:hidden;}
+.board-fill{height:100%;background:var(--accent);border-radius:99px;}
+.board-right{display:flex;flex-direction:column;align-items:flex-end;gap:2px;}
+.board-value{font-size:12.5px;font-weight:600;color:var(--text-secondary);font-variant-numeric:tabular-nums;white-space:nowrap;}
+.trend{font-size:10.5px;font-weight:700;white-space:nowrap;}
+.trend.up{color:var(--good);}
+.trend.down{color:var(--critical);}
+.trend.flag{color:var(--critical);background:rgba(208,59,59,0.12);padding:1px 6px;border-radius:5px;}
+.trend.new{color:var(--accent);}
+.trend.flat{color:var(--text-muted);}
+.channel-toggle-row{display:flex;justify-content:flex-end;gap:10px;margin-bottom:10px;flex-wrap:wrap;}
+.upload-card{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;border-style:dashed;}
+.upload-card .upload-info{min-width:220px;flex:1 1 320px;}
+.upload-card h2{font-size:14.5px;font-weight:600;margin:0 0 3px;}
+.upload-card p{margin:0;font-size:12px;color:var(--text-muted);max-width:640px;}
+.upload-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+.iconbtn.primary{background:var(--accent);border-color:var(--accent);color:#fff;}
+.iconbtn.primary:hover{color:#fff;border-color:var(--accent);}
+.iconbtn:disabled{opacity:0.45;cursor:not-allowed;}
+#uploadStatus{font-size:12px;margin-top:6px;}
+#uploadStatus.err{color:var(--critical);}
+#uploadStatus.ok{color:var(--good);}
+#uploadStatus.busy{color:var(--warn);}
+
+/* ---------- Tabs ---------- */
+.tabs{display:inline-flex;background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:3px;gap:2px;margin-bottom:16px;}
+.tabs button{font-family:inherit;font-size:12.5px;font-weight:600;color:var(--text-secondary);background:transparent;border:none;border-radius:8px;padding:8px 16px;cursor:pointer;}
+.tabs button.active{background:var(--accent);color:#fff;}
+.tabpane{display:none;}
+.tabpane.active{display:block;}
+
+/* ---------- Store detail controls ---------- */
+.controls{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:18px;}
+.field{display:flex;flex-direction:column;gap:6px;}
+.field label{font-size:11.5px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.04em;}
+select{
+  appearance:none;background:var(--surface-2);color:var(--text-primary);border:1px solid var(--border);
+  border-radius:9px;padding:9px 34px 9px 12px;font-size:13.5px;font-family:inherit;font-weight:500;min-width:240px;
+  background-image:linear-gradient(45deg,transparent 50%,var(--text-muted) 50%),linear-gradient(135deg,var(--text-muted) 50%,transparent 50%);
+  background-position:calc(100% - 18px) center,calc(100% - 13px) center;background-size:5px 5px,5px 5px;background-repeat:no-repeat;cursor:pointer;
+}
+select:focus-visible{outline:2px solid var(--accent);outline-offset:1px;}
+
+.mini-kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:18px;}
+.mini-kpi{background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:11px 14px;}
+.mini-kpi .label{font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:0.04em;color:var(--text-muted);margin:0 0 5px;}
+.mini-kpi .value{font-size:18px;font-weight:600;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.mini-kpi .value.small{font-size:13.5px;}
+
+/* ---------- Table ---------- */
+.table-scroll{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:480px;}
+thead th{text-align:left;font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:0.04em;color:var(--text-muted);padding:0 10px 8px;border-bottom:1px solid var(--border);}
+thead th.num{text-align:right;}
+tbody td{padding:9px 10px;border-bottom:1px solid var(--border);color:var(--text-secondary);vertical-align:top;}
+tbody tr:last-child td{border-bottom:none;}
+tbody td.item{color:var(--text-primary);font-weight:600;font-size:12.5px;}
+tbody td.desc{font-size:12px;}
+tbody td.brand{font-size:11.5px;color:var(--text-muted);}
+tbody td.num{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;color:var(--text-primary);}
+
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+
+/* ---------- Compare tab ---------- */
+.chip-picker{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px;position:relative;}
+.chip{display:inline-flex;align-items:center;gap:7px;background:var(--surface-2);border:1px solid var(--border);border-radius:99px;padding:5px 6px 5px 12px;font-size:12.5px;font-weight:600;}
+.chip .sw{width:9px;height:9px;border-radius:50%;flex:0 0 auto;}
+.chip button{background:var(--grid);border:none;border-radius:50%;width:17px;height:17px;line-height:1;cursor:pointer;color:var(--text-secondary);font-size:12px;}
+.add-store{position:relative;}
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:10px;justify-content:center;}
+.legend-item{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-secondary);}
+.legend-item .sw{width:10px;height:10px;border-radius:3px;}
+.compare-empty{padding:50px 10px;text-align:center;color:var(--text-muted);font-size:13.5px;}
+
+footer{text-align:center;font-size:11.5px;color:var(--text-muted);padding-top:4px;}
+
+@media (max-width:860px){
+  .kpis{grid-template-columns:repeat(2,1fr);}
+  .board{grid-template-columns:1fr;grid-auto-flow:row;grid-template-rows:none;}
+  .two-col{grid-template-columns:1fr;}
+  .mini-kpis{grid-template-columns:repeat(2,1fr);}
+  select{min-width:0;width:100%;}
+  .filterrow{gap:10px;}
+  /* touch target polish */
+  .board-row{padding:11px 8px;min-height:44px;}
+  .chip{padding:8px 8px 8px 14px;}
+  .chip button{width:23px;height:23px;font-size:14px;}
+  .chk-row{padding:9px 4px;min-height:40px;}
+  .pill,.seg button,.dropdown-btn,.iconbtn{padding-block:9px;}
+  .srcbadge{padding-block:8px;}
+}
+
+@media print{
+  body{background:#fff !important;color:#000 !important;padding:0;}
+  .filterbar,.toolbtns,.controls,select,.tabs,.channel-toggle-row,.upload-card,.freshness{display:none !important;}
+  .panel,.titlebar,.kpi,.mini-kpi{box-shadow:none !important;border:1px solid #ccc !important;background:#fff !important;}
+  .tabpane{display:block !important;}
+  .panel{break-inside:avoid;}
+}
+
+/* ===========================================================
+   Bunnings-specific additions to the shared retailer template.
+   Everything above this point is byte-identical to the Bing Lee
+   and Harvey Norman dashboards so the three look like one family.
+   =========================================================== */
+
+/* Country switch. Bunnings is the only retailer with two markets, and AUD
+   and NZD must never be added together, so this sits in the titlebar as a
+   mode switch rather than down in the filter bar with the other filters. */
+.countryseg{
+  display:inline-flex; gap:4px; background:var(--accent-wash);
+  border:1px solid var(--border); border-radius:9px; padding:3px;
+}
+.countryseg button{
+  font:inherit; font-size:12px; font-weight:600; cursor:pointer;
+  padding:6px 14px; border:0; border-radius:6px; background:transparent;
+  color:var(--text-secondary); transition:background .12s, color .12s;
+}
+.countryseg button:hover{ color:var(--text-primary); }
+.countryseg button.active{ background:var(--accent); color:#fff; }
+
+/* Bunnings has 330+ AU stores against Bing Lee's 25, so the leaderboard
+   needs a cap or it runs for several screens. */
+.board-foot{
+  display:flex; justify-content:center; padding-top:12px;
+}
+.board-foot button{
+  font:inherit; font-size:12px; font-weight:600; cursor:pointer;
+  background:transparent; border:1px solid var(--border); border-radius:8px;
+  padding:7px 16px; color:var(--text-secondary);
+}
+.board-foot button:hover{ border-color:var(--accent); color:var(--accent); }
+
+/* Loading / error curtain. Unlike Bing Lee this page has no embedded
+   snapshot to fall back on -- 99k rows will not fit in a source file --
+   so a failed load has to say so plainly instead of silently showing stale
+   numbers. */
+.loadstate{
+  display:none; padding:46px 20px; text-align:center;
+  font-size:13.5px; color:var(--text-secondary);
+}
+.loadstate.show{ display:block; }
+.loadstate.err{ color:var(--critical); }
+.loadstate .retry{
+  display:inline-block; margin-top:14px; font:inherit; font-size:12px;
+  font-weight:600; cursor:pointer; background:var(--accent); color:#fff;
+  border:0; border-radius:8px; padding:8px 18px;
+}
+.spinner{
+  width:22px; height:22px; margin:0 auto 14px; border-radius:50%;
+  border:2.5px solid var(--border); border-top-color:var(--accent);
+  animation:spin .8s linear infinite;
+}
+@keyframes spin{ to{ transform:rotate(360deg); } }
+@media (prefers-reduced-motion:reduce){ .spinner{ animation-duration:2.4s; } }
+
+/* Site-type tag on a board row, mirroring .tag-online on the other two
+   dashboards. NOTE: this is the store's SITE type (its name contains
+   "Trade"), NOT the Bunnings order type. Bunnings sell-out data carries no
+   order type at all -- that lives only in Unleashed, describes an order
+   rather than a store, and must never be presented as trade vs retail
+   revenue here. */
+.tag-trade{
+  display:inline-block; margin-left:7px; font-size:9px; font-weight:700;
+  letter-spacing:.06em; padding:2px 5px; border-radius:4px;
+  background:var(--warn-soft); color:var(--warn); vertical-align:middle;
+}
+
+/* The "Top store" KPI holds a store NAME, not a number. Bing Lee names are
+   one short word ("Penrith"); Bunnings names run to "Springwood Trade
+   Centre", which the shared 26px nowrap-with-ellipsis rule clips to
+   "Springwood Tr...". Let this one card wrap onto two lines at a smaller
+   size instead of hiding the answer. */
+.kpi .value.name{
+  font-size:18px; line-height:1.22; white-space:normal; overflow:visible;
+  text-overflow:clip; overflow-wrap:anywhere;
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;
+  overflow:hidden;
+}
+
+#hiddenNote{
+  font-size:11.5px; color:var(--text-muted); padding-top:10px; text-align:center;
+}
+
+/* Grid and flex children default to min-width:auto, so a child can refuse to
+   shrink below its content. The store-detail chart is an SVG wide enough to
+   push the whole page sideways on a phone, which is how the two-column block
+   survived the mobile media query and still overflowed by ~130px. */
+.two-col > *{ min-width:0; }
+.chart-wrap{ min-width:0; }
+.chart-wrap svg{ display:block; width:100%; height:auto; }
+.filtergroup{ min-width:0; }
+.titletext{ min-width:0; }
+
+@media (max-width:860px){
+  .countryseg{ width:100%; }
+  .countryseg button{ flex:1; }
+}
+@media print{
+  .countryseg,.board-foot,.loadstate{ display:none !important; }
+}
+</style>
+<body>
+<div class="wrap">
+
+  <div class="titlebar">
+    <div class="dots"><span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span></div>
+    <div class="titletext">
+      <h1>Bunnings &mdash; Store Sales Dashboard</h1>
+      <p id="dateRangeText">Weekly Unit Sales By Store</p>
+    </div>
+    <div class="countryseg" id="segCountry">
+      <button data-country="AU" class="active">Australia</button>
+      <button data-country="NZ">New Zealand</button>
+    </div>
+    <span class="freshness" id="freshnessBadge" title="How recent the newest loaded week is"></span>
+    <button class="srcbadge" id="srcBadge" title="Click to reload live data">
+      <span class="dot2"></span><span id="srcBadgeText">Connecting&hellip;</span>
+    </button>
+    <div class="toolbtns">
+      <a class="iconbtn" href="index.html">Inventory Tracker</a>
+      <a class="iconbtn" href="models.html">Sales per Model per Store</a>
+      <button class="iconbtn" id="btnCsv">Download CSV</button>
+      <button class="iconbtn" id="btnPrint">Print / Save PDF</button>
+    </div>
+    <span class="badge">For BDM Store Visits</span>
+  </div>
+
+  <div class="panel upload-card" id="uploadCard">
+    <div class="upload-info">
+      <h2>Add This Week&rsquo;s Bunnings CSV</h2>
+      <p>Parses in your browser, then saves straight to Supabase &mdash; everyone who opens this page sees the update. Australia and New Zealand are detected from the file&rsquo;s region codes, so upload them separately. Uploading the same week again overwrites it instead of duplicating it.</p>
+      <div id="uploadStatus"></div>
+    </div>
+    <div class="upload-actions">
+      <input type="file" id="csvInput" accept=".csv,text/csv" style="display:none">
+      <button class="iconbtn" id="chooseCsv">Choose CSV</button>
+      <button class="iconbtn primary" id="doUpload" disabled>Add to Dashboard</button>
+    </div>
+  </div>
+
+  <div class="loadstate show" id="loadState">
+    <div class="spinner"></div>
+    Loading Bunnings sales data&hellip;
+  </div>
+
+  <div id="dash" style="display:none;">
+
+  <div class="kpis" id="kpiStrip"></div>
+
+  <div class="filterbar">
+    <div class="filterrow">
+      <div class="filtergroup">
+        <span class="flabel">Weeks</span>
+        <div class="seg" id="segRange">
+          <button data-range="all" class="active">All</button>
+          <button data-range="4">Last 4</button>
+          <button data-range="8">Last 8</button>
+          <button data-range="custom">Custom</button>
+        </div>
+        <div class="range-custom" id="rangeCustom">
+          <select id="fromWeek"></select>
+          <span style="color:var(--text-muted);font-size:12px;">to</span>
+          <select id="toWeek"></select>
+        </div>
+      </div>
+
+      <div class="filtergroup">
+        <span class="flabel">Units</span>
+        <div class="seg" id="segUnits">
+          <button data-unit="net" class="active">Net</button>
+          <button data-unit="gross">Gross</button>
+        </div>
+      </div>
+
+      <div class="filtergroup">
+        <span class="flabel">Category</span>
+        <button class="pill active" data-brand="__all__">All</button>
+        <span id="brandPills"></span>
+      </div>
+
+      <div class="filtergroup">
+        <span class="flabel">State</span>
+        <select id="stateSelect"></select>
+      </div>
+
+      <div class="filtergroup dropdown" id="productDropdown">
+        <span class="flabel">Product</span>
+        <button class="dropdown-btn" id="productBtn">All Products <span style="opacity:.6;">&#9662;</span></button>
+        <div class="dropdown-panel" id="productPanel">
+          <input type="text" id="productSearch" placeholder="Search item code or description&hellip;">
+          <div class="dropdown-actions">
+            <button class="linklike" id="productAll">Select All</button>
+            <button class="linklike" id="productNone">Clear</button>
+          </div>
+          <div id="productList"></div>
+        </div>
+      </div>
+
+      <button class="linklike reset-link" id="btnReset">Reset Filters</button>
+    </div>
+    <div class="filter-summary" id="filterSummary"></div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <h2>Weekly Trend &mdash; All Stores</h2>
+      <span class="hint">Total Bunnings units sold per week, matching the filters above</span>
+    </div>
+    <div class="chart-wrap" id="companyChart"></div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <h2 id="rankTitle">Top Stores</h2>
+      <span class="hint">Total units in range &middot; trend compares the most recent weeks to the weeks before &middot; click a store to open it in Store Detail</span>
+    </div>
+    <div class="channel-toggle-row">
+      <div class="seg" id="segStoreRank">
+        <button data-rank="top" class="active">Top</button>
+        <button data-rank="weakest">Weakest</button>
+      </div>
+      <div class="seg" id="segSiteType">
+        <button data-site="all" class="active">All Sites</button>
+        <button data-site="retail">Retail Stores</button>
+        <button data-site="trade">Trade Centres</button>
+      </div>
+    </div>
+    <div class="board" id="board"></div>
+    <div class="board-foot" id="boardFoot"></div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <h2>No Movement</h2>
+      <span class="hint">Stores with zero units sold in this selection<span id="noMoveCount"></span> &middot; ranked by how long it's been since their last sale &middot; click a store to open it in Store Detail</span>
+    </div>
+    <div class="board" id="noMoveBoard"></div>
+    <div class="board-foot" id="noMoveFoot"></div>
+  </div>
+
+  <div class="panel">
+    <div class="tabs" id="tabs">
+      <button data-tab="detail" class="active">Store Detail</button>
+      <button data-tab="compare">Compare Stores</button>
+    </div>
+
+    <div class="tabpane active" id="tab-detail">
+      <div class="controls">
+        <div class="field">
+          <label for="storeSelect">Store</label>
+          <select id="storeSelect"></select>
+        </div>
+      </div>
+      <div class="mini-kpis" id="storeKpis"></div>
+      <div class="two-col">
+        <div>
+          <div class="panel-head" style="margin-bottom:10px;"><h2 style="font-size:12.5px;">Weekly Units At This Store</h2></div>
+          <div class="chart-wrap" id="storeChart"></div>
+        </div>
+        <div>
+          <div class="panel-head" style="margin-bottom:10px;"><h2 style="font-size:12.5px;">Products Sold At This Store</h2></div>
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>Item Code</th><th>Description</th><th>Category</th><th class="num">Units</th></tr></thead>
+              <tbody id="productTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tabpane" id="tab-compare">
+      <div class="chip-picker" id="compareChips"></div>
+      <div class="add-store dropdown" id="storeAddDropdown">
+        <button class="dropdown-btn" id="storeAddBtn">+ Add a Store to Compare</button>
+        <div class="dropdown-panel" id="storeAddPanel">
+          <input type="text" id="storeAddSearch" placeholder="Search stores&hellip;">
+          <div id="storeAddList"></div>
+        </div>
+      </div>
+      <div class="chart-wrap" id="compareChart" style="margin-top:16px;"></div>
+      <div class="legend" id="compareLegend"></div>
+      <div class="table-scroll" style="margin-top:18px;">
+        <table>
+          <thead><tr><th>Store</th><th class="num">Total Units</th><th class="num">Active Weeks</th><th class="num">Avg / Active Wk</th><th>Best Week</th></tr></thead>
+          <tbody id="compareTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  </div><!-- /#dash -->
+
+  <footer id="footerNote">Source: weekly Bunnings sell-out exports, live from Supabase. Quantities are units sold. Returns are shown as negative lines, not hidden. Weeks are labelled by week ending (Sunday). Returns centres, CRCs and non-trade fulfilment centres are excluded, matching the Inventory Tracker.</footer>
+</div>
+
+<div class="tooltip" id="tooltip"></div>
+<script>
+/* ============================================================
+   Bunnings — Store Sales Dashboard
+   Sibling of the Bing Lee and Harvey Norman dashboards: same
+   layout, same render engine, Bunnings data underneath.
+
+   Reads the same Supabase project and the same three objects as
+   the Inventory Tracker (index.html) and the Model dashboard
+   (models.html):
+     bunnings_facts   thin fact view, one row per week/SKU/store
+     bunnings_stores  store dimension (~370 rows)
+     bunnings_items   SKU dimension (~71 rows)
+   Dimensions come down once and are rejoined in the browser. That
+   is what keeps a ~100k row load to a few seconds.
+
+   Metric is UNITS only, matching Bing Lee and Harvey Norman. The
+   dollar view lives on models.html, where AUD and NZD are labelled
+   per country.
+   ============================================================ */
+const SUPABASE_URL = "https://vggbzpvgukprwpopewot.supabase.co";
+const SUPABASE_KEY = "sb_publishable_hG5I11kQ9k5IBYrHaCTkRg_WrwCXYAG";
+const PAGE_SIZE = 25000;
+const CONCURRENCY = 3;
+
+const tooltip = document.getElementById('tooltip');
+const SERIES_COLORS = ['var(--s1)','var(--s2)','var(--s3)','var(--s4)','var(--s5)','var(--s6)'];
+const LS_STORE = 'bunningsStoreDashboard.lastStore';
+const LS_COUNTRY = 'bunningsStoreDashboard.country';
+
+/* ---------- Shared business rules -------------------------------------
+   Copied deliberately, not imported: these three pages are standalone
+   files and the rules must stay identical across them. If one changes,
+   change all three, or the dashboards stop reconciling.               */
+
+// Distribution and returns sites are not stores a rep visits.
+function isRealStore(name){
+  if(!name) return true;
+  if(/returns centre/i.test(name)) return false;
+  if(/^crc\b/i.test(name)) return false;
+  if(/fulfilment centre/i.test(name) && !/trade/i.test(name)) return false;
+  return true;
+}
+
+// Sam's Saleout product list, mapped to Bunnings SKUs. Bunnings descriptions
+// carry the model family but not always the full Saleout suffix, so each code
+// maps to a family TOKEN matched against the description with punctuation
+// stripped. Kept byte-identical to models.html.
+const SALEOUT_NZ = {
+  "Philips Locks": {
+    "7300-5HWS":"7300", "DDL210S-1H":"DDL210-1H", "DDL210S-12H":"DDL210S-12H",
+    "DDL615-5HBS":"DDL615"
+  }
+};
+const SALEOUT_AU = {
+  "Philips Locks": {
+    "DDL709-FVP-7HWS":"DDL709", "7300-5HWS":"7300", "DDL210S-1H":"DDL210-1H",
+    "DDL210S-12H":"DDL210S-12H", "DDL505-5HBS":"DDL505", "DDL720-MVP-17HWS":"DDL720-MVP",
+    "DDL250X-14HWC":"DDL250X", "DDL615-5HBS":"DDL615", "DDL610-5HBS":"DDL610",
+    "DDL608-5HWS":"DDL608", "DDA270X-2TXS3":"DDA270X", "DDL230X-1HWP":"DDL230X",
+    "DDL220X-1HW":"DDL220X", "DDL702-FVP-7HWS":"DDL702", "DDL720-5HWS":"DDL720-5"
+  },
+  "Zigbang Locks": { "SHP-R80FCLP/ZE":"R80FCLP", "SHP-DP609AS/ZE":"DP609", "SHP-H60FBXS/ZE":"H60FBXS" },
+  "Philips Safes": {
+    "SBX202-5C0":"SBX202-5C", "SBX202-6C0":"SBX202-6C", "SBX202-7C0":"SBX202-7C",
+    "SBX301-5PC":"SBX301", "SBX102-2C0":"SBX102", "SBX001-1M4":"SBX001",
+    "SBX501-5C0":"SBX501-5C", "SBX501-7C0":"SBX501-7C", "SBX602-8CU":"SBX602-8C",
+    "SBX602-6CU":"SBX602-6C"
+  }
+};
+const SALEOUT_BY_COUNTRY = { AU: SALEOUT_AU, NZ: SALEOUT_NZ };
+const NOT_PRODUCT = /INSTALLATION|DISPLAY BOARD|DISPLAY BOX|CALL OUT/i;
+const CAT_SERVICE = "Services & Displays";
+const CAT_OTHER = "Other";
+const nrm = s => (s||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+
+/* Category for the pill row. models.html DROPS anything outside the Saleout
+   list; this page BUCKETS it instead, so the grand total still reconciles
+   with the Inventory Tracker. Nothing is silently excluded — unmatched
+   product lands in "Other" and service lines in "Services & Displays",
+   both of which can be switched off with one click. */
+function categoryOf(desc, ctry){
+  if(NOT_PRODUCT.test(desc||"")) return CAT_SERVICE;
+  const map = SALEOUT_BY_COUNTRY[ctry] || {};
+  const d = nrm(desc);
+  for(const [cat, codes] of Object.entries(map))
+    for(const token of Object.values(codes))
+      if(d.includes(nrm(token))) return cat;
+  return CAT_OTHER;
+}
+// Sort order for the pills: Saleout categories first, then the catch-alls.
+const CAT_ORDER = ["Philips Locks","Philips Safes","Zigbang Locks",CAT_OTHER,CAT_SERVICE];
+const catRank = c => { const i = CAT_ORDER.indexOf(c); return i === -1 ? 99 : i; };
+
+/* Bunnings wk_start is the MONDAY the week begins. Every Bunnings page
+   labels weeks by the Sunday they end, so +6 days. Memoised: this is
+   called once per row and toLocaleDateString is slow enough that skipping
+   the cache costs double-digit seconds on a full load. */
+const _wCache = new Map();
+function weekLabel(wk){
+  let v = _wCache.get(wk);
+  if(v) return v;
+  const d = new Date(wk + "T00:00:00");
+  d.setDate(d.getDate() + 6);
+  v = d.toLocaleDateString("en-AU", { day:"2-digit", month:"short", year:"2-digit" });
+  _wCache.set(wk, v);
+  return v;
+}
+function weekEndDate(wk){
+  const d = new Date(wk + "T00:00:00");
+  d.setDate(d.getDate() + 6);
+  return d;
+}
+
+/* Bing Lee totals run to the hundreds, so that page prints bare digits.
+   Bunnings runs to the hundreds of thousands, where "373404" is unreadable,
+   so group the thousands. Identical output for small numbers, so the three
+   dashboards still agree wherever their figures overlap. */
+function fmt(n){
+  n = Math.round(n*10)/10;
+  const frac = n % 1 === 0 ? 0 : 1;
+  return n.toLocaleString('en-AU', { minimumFractionDigits: frac, maximumFractionDigits: frac });
+}
+function niceMax(v){
+  if (v <= 0) return 4;
+  const steps = [1,2,4,5,8,10,15,20,25,30,40,50,60,80,100,120,150,200,250,300,400,500];
+  for (const s of steps) if (s >= v) return s;
+  const mag = Math.pow(10, Math.floor(Math.log10(v)));
+  return Math.ceil(v / mag) * mag;
+}
+function esc(s){
+  return String(s == null ? '' : s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+function showTooltip(evt, container, html){
+  const rect = container.getBoundingClientRect();
+  tooltip.innerHTML = html;
+  tooltip.style.left = (evt.clientX - rect.left) + 'px';
+  tooltip.style.top = (evt.clientY - rect.top) + 'px';
+  tooltip.classList.add('show');
+}
+function hideTooltip(){ tooltip.classList.remove('show'); }
+function saveLastStore(name){ try { localStorage.setItem(LS_STORE, name); } catch(e){} }
+function loadLastStore(){ try { return localStorage.getItem(LS_STORE); } catch(e){ return null; } }
+function saveCountry(c){ try { localStorage.setItem(LS_COUNTRY, c); } catch(e){} }
+function loadCountry(){ try { return localStorage.getItem(LS_COUNTRY); } catch(e){ return null; } }
+
+/* ============ Live data loading ============ */
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+// The NANO Supabase instance intermittently 500s when several large reads
+// land together. Retry before surfacing an error to whoever opened the page.
+async function sbFetch(path, attempt = 0){
+  const MAX = 4;
+  try{
+    const r = await fetch(SUPABASE_URL + "/rest/v1/" + path, {
+      headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY }
+    });
+    if(!r.ok){
+      const retryable = r.status >= 500 || r.status === 429;
+      if(retryable && attempt < MAX){ await sleep(400 * Math.pow(2, attempt)); return sbFetch(path, attempt+1); }
+      throw new Error("Supabase returned " + r.status + (attempt ? " after " + (attempt+1) + " attempts" : ""));
+    }
+    return await r.json();
+  }catch(err){
+    if(err instanceof TypeError && attempt < MAX){ await sleep(400*Math.pow(2,attempt)); return sbFetch(path, attempt+1); }
+    throw err;
+  }
+}
+
+let RAW = [];          // every fact row, both countries, real stores only
+let STORE_META = new Map();  // country|store -> { name, state, isTrade }
+let loadedAt = null;
+let loadSecs = null;
+
+async function loadData(){
+  const started = performance.now();
+  let cnt, tries = 0;
+  while(true){
+    cnt = await fetch(SUPABASE_URL + "/rest/v1/bunnings_facts?select=wk_start&limit=1", {
+      headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY, Prefer: "count=exact" }
+    });
+    if(cnt.ok) break;
+    if((cnt.status >= 500 || cnt.status === 429) && tries < 4){ await sleep(400 * Math.pow(2, tries++)); continue; }
+    throw new Error("Supabase returned " + cnt.status);
+  }
+  const totalRows = parseInt((cnt.headers.get("content-range")||"").split("/")[1], 10) || 0;
+
+  const offsets = [];
+  for(let o = 0; o < totalRows; o += PAGE_SIZE) offsets.push(o);
+  const pages = [];
+  for(let i = 0; i < offsets.length; i += CONCURRENCY){
+    const slice = offsets.slice(i, i + CONCURRENCY).map(o =>
+      sbFetch("bunnings_facts?select=wk_start,item,store,country,units_sold&order=wk_start.asc&offset=" + o + "&limit=" + PAGE_SIZE));
+    pages.push(...await Promise.all(slice));
+  }
+  const [stores, items] = await Promise.all([
+    sbFetch("bunnings_stores?select=*"),
+    sbFetch("bunnings_items?select=*")
+  ]);
+
+  // Store names are not guaranteed unique across store numbers, and the
+  // whole dashboard keys on the display name. Disambiguate any collision
+  // with the state so two real stores never merge into one row.
+  const nameCount = new Map();
+  stores.forEach(s => {
+    const n = s.store_name || s.store;
+    nameCount.set(n, (nameCount.get(n) || 0) + 1);
+  });
+  STORE_META = new Map();
+  stores.forEach(s => {
+    const base = s.store_name || s.store;
+    const name = nameCount.get(base) > 1 && s.state ? base + " (" + s.state + ")" : base;
+    STORE_META.set(s.country + "|" + s.store, {
+      name,
+      rawName: base,
+      state: s.state || "",
+      // SITE type, from the store's own name. NOT the Bunnings order type,
+      // which exists only in Unleashed, describes an order rather than a
+      // store, and is never shown on this page.
+      isTrade: /trade/i.test(base)
+    });
+  });
+
+  const imap = new Map(items.map(i => [i.item, i.description || ""]));
+  const catCache = new Map();
+
+  RAW = [];
+  for(const f of pages.flat()){
+    const meta = STORE_META.get(f.country + "|" + f.store);
+    if(!meta || !isRealStore(meta.rawName)) continue;
+    const desc = imap.get(f.item) || "";
+    const ck = f.country + "|" + f.item;
+    let cat = catCache.get(ck);
+    if(cat === undefined){ cat = categoryOf(desc, f.country); catCache.set(ck, cat); }
+    RAW.push({
+      country: f.country, wk: f.wk_start, item: f.item, desc,
+      store: meta.name, state: meta.state, isTrade: meta.isTrade,
+      cat, q: Number(f.units_sold) || 0
+    });
+  }
+  loadedAt = new Date();
+  loadSecs = ((performance.now() - started)/1000).toFixed(1);
+  if(!RAW.length) throw new Error("Connected to Supabase but found no rows. Import a weekly CSV on the Inventory Tracker first.");
+}
+
+/* ============ Reshape one country into the shared DATA structure ============
+   Identical in shape to the Bing Lee and Harvey Norman dashboards, so every
+   render function below is unchanged from those pages:
+     rows = [weekIdx, storeIdx, brandIdx, productIdx, qty]                  */
+let DATA = { weeks:[], weekLabels:[], stores:[], brands:[], products:[], rows:[], storeMeta:{}, states:[] };
+let country = 'AU';
+
+function buildDataForCountry(c){
+  const src = RAW.filter(r => r.country === c);
+  const weeks = [...new Set(src.map(r => r.wk))].sort();
+  const weekLabels = weeks.map(weekLabel);
+  const stores = [...new Set(src.map(r => r.store))].sort((a,b)=>a.localeCompare(b));
+  const brands = [...new Set(src.map(r => r.cat))].sort((a,b)=> catRank(a)-catRank(b) || a.localeCompare(b));
+  const states = [...new Set(src.map(r => r.state).filter(Boolean))].sort();
+
+  const prodMap = new Map();
+  src.forEach(r => {
+    const key = r.item + '|' + r.desc + '|' + r.cat;
+    if(!prodMap.has(key)) prodMap.set(key, { item:r.item, desc:r.desc, brand:r.cat });
+  });
+  const products = [...prodMap.values()].sort((a,b)=> a.item.localeCompare(b.item));
+
+  const weekIdx = {}; weeks.forEach((w,i)=>weekIdx[w]=i);
+  const storeIdx = {}; stores.forEach((s,i)=>storeIdx[s]=i);
+  const brandIdx = {}; brands.forEach((b,i)=>brandIdx[b]=i);
+  const prodIdx = new Map(); products.forEach((p,i)=>prodIdx.set(p.item+'|'+p.desc+'|'+p.brand, i));
+
+  const rows = src.map(r => [
+    weekIdx[r.wk], storeIdx[r.store], brandIdx[r.cat],
+    prodIdx.get(r.item+'|'+r.desc+'|'+r.cat), r.q
+  ]);
+
+  const storeMeta = {};
+  src.forEach(r => { if(!storeMeta[r.store]) storeMeta[r.store] = { state:r.state, isTrade:r.isTrade }; });
+
+  return { weeks, weekLabels, stores, brands, products, rows, storeMeta, states };
+}
+
+/* ============ FILTER STATE ============ */
+const state = {
+  weekStart: 0, weekEnd: 0, rangeMode: 'all',
+  brands: new Set(), products: new Set(),
+  tab: 'detail', selectedStore: null, compareStores: [],
+  unitMode: 'net', siteType: 'all', storeRank: 'top',
+  stateFilter: 'all',
+  boardLimit: 25, noMoveLimit: 25
+};
+function resetStateDefaults(){
+  state.weekStart = 0; state.weekEnd = Math.max(0, DATA.weeks.length - 1); state.rangeMode = 'all';
+  state.brands = new Set(DATA.brands);
+  state.products = new Set(DATA.products.map((_, i) => i));
+  state.unitMode = 'net'; state.siteType = 'all'; state.storeRank = 'top';
+  state.stateFilter = 'all';
+  state.boardLimit = 25; state.noMoveLimit = 25;
+  // NOTE: compareStores is deliberately NOT cleared here. "Reset Filters"
+  // resets filters; the stores someone pinned to compare are a selection,
+  // not a filter, and wiping them on reset is infuriating. Country and
+  // state changes prune it separately, where it genuinely has to.
+}
+
+/* State is a GLOBAL filter: picking NSW changes every number on the page.
+   Site type is a LIST filter on the two leaderboards only, exactly as the
+   channel toggle behaves on the Bing Lee and Harvey Norman pages. */
+function storeInState(name){
+  if (state.stateFilter === 'all') return true;
+  const m = DATA.storeMeta[name];
+  return !!m && m.state === state.stateFilter;
+}
+function storeInSiteType(name){
+  if (state.siteType === 'all') return true;
+  const m = DATA.storeMeta[name];
+  if (!m) return true;
+  return state.siteType === 'trade' ? m.isTrade : !m.isTrade;
+}
+
+function activeRows(){
+  const anyState = state.stateFilter === 'all';
+  return DATA.rows.filter(([w,s,b,p,q]) =>
+    w >= state.weekStart && w <= state.weekEnd &&
+    state.brands.has(DATA.brands[b]) &&
+    state.products.has(p) &&
+    (anyState || storeInState(DATA.stores[s]))
+  );
+}
+
+function visibleStores(){
+  return state.stateFilter === 'all' ? DATA.stores : DATA.stores.filter(storeInState);
+}
+
+function aggregate(rows){
+  const activeWeeks = DATA.weeks.slice(state.weekStart, state.weekEnd + 1);
+  const activeLabels = DATA.weekLabels.slice(state.weekStart, state.weekEnd + 1);
+  const n = activeWeeks.length;
+  const weekTotals = new Array(n).fill(0);
+  const storeTotal = {}, storeWeek = {}, storeProduct = {};
+  visibleStores().forEach(s => { storeTotal[s] = 0; storeWeek[s] = new Array(n).fill(0); storeProduct[s] = new Map(); });
+  let grand = 0, returns = 0;
+  rows.forEach(([w,s,b,p,q]) => {
+    if (q < 0) returns += -q;
+    const useQ = state.unitMode === 'gross' ? Math.max(q, 0) : q;
+    if (useQ === 0) return;
+    const wi = w - state.weekStart;
+    const storeName = DATA.stores[s];
+    if (storeTotal[storeName] === undefined) return;
+    weekTotals[wi] += useQ;
+    storeTotal[storeName] += useQ;
+    storeWeek[storeName][wi] += useQ;
+    storeProduct[storeName].set(p, (storeProduct[storeName].get(p) || 0) + useQ);
+    grand += useQ;
+  });
+  return { activeWeeks, activeLabels, weekTotals, storeTotal, storeWeek, storeProduct, grand, n, returns };
+}
+
+/* Trend/dormancy uses the FULL week history (ignoring the Weeks filter,
+   respecting category/product/state/unit filters) so a store's "recent
+   momentum" reads the same whether or not someone has narrowed the date
+   range for other reasons. */
+function computeTrends(){
+  const anyState = state.stateFilter === 'all';
+  const rows = DATA.rows.filter(([w,s,b,p,q]) =>
+    state.brands.has(DATA.brands[b]) && state.products.has(p) &&
+    (anyState || storeInState(DATA.stores[s])));
+  const n = DATA.weeks.length;
+  const storeWeekFull = {};
+  visibleStores().forEach(s => { storeWeekFull[s] = new Array(n).fill(0); });
+  rows.forEach(([w,s,b,p,q]) => {
+    const name = DATA.stores[s];
+    if (!storeWeekFull[name]) return;
+    const useQ = state.unitMode === 'gross' ? Math.max(q, 0) : q;
+    storeWeekFull[name][w] += useQ;
+  });
+  const win = n >= 2 ? Math.max(1, Math.min(3, Math.floor(n / 2))) : 0;
+  const trends = {};
+  Object.keys(storeWeekFull).forEach(s => {
+    const weekly = storeWeekFull[s];
+    const total = weekly.reduce((a,b)=>a+b,0);
+    if (win === 0){ trends[s] = { pct:null, dormant:false, isNew:false }; return; }
+    const recent = weekly.slice(n - win);
+    const prior = weekly.slice(Math.max(0, n - 2*win), n - win);
+    const recentSum = recent.reduce((a,b)=>a+b,0);
+    const priorSum = prior.reduce((a,b)=>a+b,0);
+    const dormant = total > 0 && recentSum === 0;
+    let pct = null, isNew = false;
+    if (priorSum > 0) pct = ((recentSum - priorSum) / priorSum) * 100;
+    else if (recentSum > 0) isNew = true;
+    trends[s] = { pct, dormant, isNew, win };
+  });
+  return trends;
+}
+function trendBadgeHtml(t){
+  if (!t) return '';
+  if (t.dormant) return `<span class="trend flag">Needs Attention</span>`;
+  if (t.isNew) return `<span class="trend new">New</span>`;
+  if (t.pct === null) return '';
+  if (Math.abs(t.pct) < 3) return `<span class="trend flat">&#8213; Flat</span>`;
+  const dir = t.pct > 0 ? 'up' : 'down';
+  const arrow = t.pct > 0 ? '&#9650;' : '&#9660;';
+  return `<span class="trend ${dir}">${arrow} ${Math.abs(Math.round(t.pct))}%</span>`;
+}
+
+/* ============ BAR CHART ============ */
+function renderBarChart(container, values, labels){
+  if (!values.length || values.every(v => v === 0)){
+    container.innerHTML = '<div class="empty-state">No units match the current filters</div>';
+    return;
+  }
+  const W = 900, H = 220;
+  const padL = 34, padR = 10, padT = 18, padB = 26;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  const n = values.length;
+  const max = niceMax(Math.max(...values, 1));
+  const band = plotW / n;
+  const barW = Math.min(26, band * 0.5);
+  const ticks = 4;
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Weekly units bar chart">`;
+  for (let i=0;i<=ticks;i++){
+    const val = (max/ticks)*i;
+    const y = padT + plotH - (val/max)*plotH;
+    svg += `<line class="gridline" x1="${padL}" x2="${W-padR}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}"/>`;
+    svg += `<text class="axis-label" x="${padL-8}" y="${(y+3).toFixed(1)}" text-anchor="end">${Math.round(val)}</text>`;
+  }
+  const maxIdx = values.indexOf(Math.max(...values));
+  values.forEach((v,i)=>{
+    const x = padL + band*i + (band-barW)/2;
+    const h = max>0 ? (v/max)*plotH : 0;
+    const cls = v>0 ? 'bar' : 'bar zero';
+    const barH = Math.max(h, v>0 ? 2 : 1.5);
+    const barY = padT + plotH - barH;
+    svg += `<rect class="${cls}" data-i="${i}" x="${x.toFixed(1)}" y="${barY.toFixed(1)}" width="${barW.toFixed(1)}" height="${barH.toFixed(1)}" rx="4" ry="4"/>`;
+    if (i===maxIdx && v>0){
+      svg += `<text class="value-label" x="${(x+barW/2).toFixed(1)}" y="${(barY-6).toFixed(1)}" text-anchor="middle">${fmt(v)}</text>`;
+    }
+    // Label every week while they fit; otherwise thin evenly, anchored on
+    // the latest week so it is always labelled. 62 (not Bing Lee's 52)
+    // because Bunnings labels carry the year — 59+ weeks span more than
+    // one, so "27 Sep" alone would be ambiguous.
+    const showEvery = Math.max(1, Math.ceil(62 / band));
+    if ((n-1-i) % showEvery === 0){
+      svg += `<text class="axis-label" x="${(x+barW/2).toFixed(1)}" y="${H-8}" text-anchor="middle">${labels[i]}</text>`;
+    }
+  });
+  svg += `<line class="baseline" x1="${padL}" x2="${W-padR}" y1="${(padT+plotH).toFixed(1)}" y2="${(padT+plotH).toFixed(1)}"/>`;
+  svg += `</svg>`;
+  container.innerHTML = svg;
+  container.querySelectorAll('.bar').forEach(bar=>{
+    bar.addEventListener('mousemove', (evt)=>{
+      const i = +bar.getAttribute('data-i');
+      showTooltip(evt, container, `${labels[i]}<span class="sub">${fmt(values[i])} unit${values[i]==1?'':'s'}</span>`);
+    });
+    bar.addEventListener('mouseleave', hideTooltip);
+  });
+}
+
+/* ============ LINE CHART (compare) ============ */
+function renderLineChart(container, series, labels){
+  if (series.length === 0){
+    container.innerHTML = '<div class="compare-empty">Add stores above to compare their weekly history</div>';
+    return;
+  }
+  const allVals = series.flatMap(s=>s.values);
+  if (!allVals.length || allVals.every(v=>v===0)){
+    container.innerHTML = '<div class="empty-state">No units match the current filters for these stores</div>';
+    return;
+  }
+  const W = 900, H = 260;
+  const padL = 34, padR = 16, padT = 18, padB = 26;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  const n = labels.length;
+  const max = niceMax(Math.max(...allVals, 1));
+  const ticks = 4;
+  const xAt = i => padL + (n===1 ? plotW/2 : (plotW/(n-1))*i);
+  const yAt = v => padT + plotH - (v/max)*plotH;
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Store comparison line chart">`;
+  for (let i=0;i<=ticks;i++){
+    const val = (max/ticks)*i;
+    const y = yAt(val);
+    svg += `<line class="gridline" x1="${padL}" x2="${W-padR}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}"/>`;
+    svg += `<text class="axis-label" x="${padL-8}" y="${(y+3).toFixed(1)}" text-anchor="end">${Math.round(val)}</text>`;
+  }
+  const showEvery = n > 1 ? Math.max(1, Math.ceil(62 / (plotW/(n-1)))) : 1;
+  labels.forEach((lb,i)=>{
+    if ((n-1-i) % showEvery === 0){
+      svg += `<text class="axis-label" x="${xAt(i).toFixed(1)}" y="${H-8}" text-anchor="middle">${lb}</text>`;
+    }
+  });
+  svg += `<line class="baseline" x1="${padL}" x2="${W-padR}" y1="${(padT+plotH).toFixed(1)}" y2="${(padT+plotH).toFixed(1)}"/>`;
+
+  series.forEach((s,si)=>{
+    const color = SERIES_COLORS[si % SERIES_COLORS.length];
+    let d = '';
+    s.values.forEach((v,i)=>{
+      const x = xAt(i), y = yAt(v);
+      d += (i===0?'M':'L') + x.toFixed(1) + ' ' + y.toFixed(1) + ' ';
+    });
+    svg += `<path class="line-path" d="${d}" stroke="${color}"/>`;
+    s.values.forEach((v,i)=>{
+      const x = xAt(i), y = yAt(v);
+      svg += `<circle class="line-dot" data-si="${si}" data-i="${i}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" fill="${color}" stroke="var(--surface)" stroke-width="2"/>`;
+    });
+  });
+  svg += `</svg>`;
+  container.innerHTML = svg;
+  container.querySelectorAll('.line-dot').forEach(dot=>{
+    dot.addEventListener('mousemove', (evt)=>{
+      const si = +dot.getAttribute('data-si'), i = +dot.getAttribute('data-i');
+      const s = series[si];
+      showTooltip(evt, container, `${esc(s.name)} &middot; ${labels[i]}<span class="sub">${fmt(s.values[i])} unit${s.values[i]==1?'':'s'}</span>`);
+    });
+    dot.addEventListener('mouseleave', hideTooltip);
+  });
+}
+
+/* ============ FILTER BAR: category pills ============ */
+function renderBrandPills(){
+  const el = document.getElementById('brandPills');
+  el.innerHTML = DATA.brands.map(b=>`<button class="pill" data-brand="${esc(b)}">${esc(b)}</button>`).join('');
+}
+function syncBrandPills(){
+  const allBtn = document.querySelector('[data-brand="__all__"]');
+  const isAll = state.brands.size === DATA.brands.length;
+  allBtn.classList.toggle('active', isAll);
+  document.querySelectorAll('#brandPills .pill').forEach(btn=>{
+    btn.classList.toggle('active', !isAll && state.brands.has(btn.getAttribute('data-brand')));
+  });
+}
+function wireBrandPills(){
+  document.querySelector('[data-brand="__all__"]').addEventListener('click', ()=>{
+    state.brands = new Set(DATA.brands);
+    syncBrandPills(); renderAll();
+  });
+  document.getElementById('brandPills').addEventListener('click', (evt)=>{
+    const btn = evt.target.closest('.pill');
+    if (!btn) return;
+    const b = btn.getAttribute('data-brand');
+    if (state.brands.size === DATA.brands.length){
+      state.brands = new Set([b]);
+    } else if (state.brands.has(b)){
+      state.brands.delete(b);
+      if (state.brands.size === 0) state.brands = new Set(DATA.brands);
+    } else {
+      state.brands.add(b);
+    }
+    syncBrandPills(); renderAll();
+  });
+}
+
+/* ============ FILTER BAR: state ============ */
+function renderStateSelect(){
+  const sel = document.getElementById('stateSelect');
+  sel.innerHTML = `<option value="all">All states</option>` +
+    DATA.states.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('');
+  sel.value = state.stateFilter;
+}
+function wireStateSelect(){
+  document.getElementById('stateSelect').addEventListener('change', (e)=>{
+    state.stateFilter = e.target.value;
+    // A store outside the new state must not stay selected or pinned.
+    state.compareStores = state.compareStores.filter(storeInState);
+    if (state.selectedStore && !storeInState(state.selectedStore)) state.selectedStore = null;
+    renderCompareChips();
+    renderAll();
+  });
+}
+
+/* ============ FILTER BAR: product dropdown ============ */
+function renderProductList(filterText){
+  const listEl = document.getElementById('productList');
+  const ft = (filterText||'').toLowerCase();
+  const items = DATA.products.map((p,i)=>({...p,i})).filter(p =>
+    !ft || p.item.toLowerCase().includes(ft) || (p.desc||'').toLowerCase().includes(ft)
+  );
+  listEl.innerHTML = items.map(p => `
+    <label class="chk-row">
+      <input type="checkbox" data-pi="${p.i}" ${state.products.has(p.i) ? 'checked' : ''}>
+      <span><span class="ci-item">${esc(p.item)}</span><span class="ci-desc">${esc(p.desc)}</span></span>
+    </label>
+  `).join('') || '<div style="padding:10px;color:var(--text-muted);font-size:12px;">No matches</div>';
+  listEl.querySelectorAll('input[type="checkbox"]').forEach(cb=>{
+    cb.addEventListener('change', ()=>{
+      const i = +cb.getAttribute('data-pi');
+      if (cb.checked) state.products.add(i); else state.products.delete(i);
+      syncProductBtn(); renderAll();
+    });
+  });
+}
+function syncProductBtn(){
+  const btn = document.getElementById('productBtn');
+  const isAll = state.products.size === DATA.products.length;
+  btn.innerHTML = (isAll ? 'All Products' : state.products.size + ' Product' + (state.products.size===1?'':'s') + ' Selected') + ' <span style="opacity:.6;">&#9662;</span>';
+  btn.classList.toggle('active', !isAll);
+}
+function wireProductDropdown(){
+  const btn = document.getElementById('productBtn');
+  const panel = document.getElementById('productPanel');
+  btn.addEventListener('click', (e)=>{ e.stopPropagation(); panel.classList.toggle('show'); });
+  document.addEventListener('click', (e)=>{ if (!document.getElementById('productDropdown').contains(e.target)) panel.classList.remove('show'); });
+  document.getElementById('productSearch').addEventListener('input', (e)=> renderProductList(e.target.value));
+  document.getElementById('productAll').addEventListener('click', ()=>{
+    state.products = new Set(DATA.products.map((_,i)=>i));
+    renderProductList(document.getElementById('productSearch').value); syncProductBtn(); renderAll();
+  });
+  document.getElementById('productNone').addEventListener('click', ()=>{
+    state.products = new Set();
+    renderProductList(document.getElementById('productSearch').value);
+    syncProductBtn(); renderAll();
+  });
+  renderProductList('');
+}
+
+/* ============ FILTER BAR: unit mode, site type, rank ============ */
+function wireSeg(id, attr, apply){
+  document.getElementById(id).addEventListener('click', (evt)=>{
+    const btn = evt.target.closest('button');
+    if (!btn) return;
+    document.querySelectorAll('#'+id+' button').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    apply(btn.getAttribute(attr));
+    renderAll();
+  });
+}
+
+/* ============ FILTER BAR: week range ============ */
+function renderWeekSelects(){
+  const fromSel = document.getElementById('fromWeek');
+  const toSel = document.getElementById('toWeek');
+  const opts = DATA.weekLabels.map((l,i)=>`<option value="${i}">${esc(l)}</option>`).join('');
+  fromSel.innerHTML = opts; toSel.innerHTML = opts;
+  fromSel.value = state.weekStart; toSel.value = state.weekEnd;
+}
+function wireWeekRange(){
+  const fromSel = document.getElementById('fromWeek');
+  const toSel = document.getElementById('toWeek');
+
+  document.getElementById('segRange').addEventListener('click', (evt)=>{
+    const btn = evt.target.closest('button');
+    if (!btn) return;
+    document.querySelectorAll('#segRange button').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    const mode = btn.getAttribute('data-range');
+    state.rangeMode = mode;
+    const rc = document.getElementById('rangeCustom');
+    const last = DATA.weeks.length - 1;
+    if (mode === 'all'){ state.weekStart = 0; state.weekEnd = last; rc.classList.remove('show'); }
+    else if (mode === '4'){ state.weekEnd = last; state.weekStart = Math.max(0, last-3); rc.classList.remove('show'); }
+    else if (mode === '8'){ state.weekEnd = last; state.weekStart = Math.max(0, last-7); rc.classList.remove('show'); }
+    else if (mode === 'custom'){ rc.classList.add('show'); fromSel.value = state.weekStart; toSel.value = state.weekEnd; }
+    renderAll();
+  });
+
+  fromSel.addEventListener('change', ()=>{
+    let f = +fromSel.value, t = +toSel.value;
+    if (f > t) { t = f; toSel.value = t; }
+    state.weekStart = f; state.weekEnd = t;
+    renderAll();
+  });
+  toSel.addEventListener('change', ()=>{
+    let f = +fromSel.value, t = +toSel.value;
+    if (t < f) { f = t; fromSel.value = f; }
+    state.weekStart = f; state.weekEnd = t;
+    renderAll();
+  });
+}
+
+function resetFilters(){
+  resetStateDefaults();
+  document.querySelectorAll('#segRange button').forEach(b=>b.classList.toggle('active', b.getAttribute('data-range')==='all'));
+  document.getElementById('rangeCustom').classList.remove('show');
+  document.querySelectorAll('#segUnits button').forEach(b=>b.classList.toggle('active', b.getAttribute('data-unit')==='net'));
+  document.querySelectorAll('#segSiteType button').forEach(b=>b.classList.toggle('active', b.getAttribute('data-site')==='all'));
+  document.querySelectorAll('#segStoreRank button').forEach(b=>b.classList.toggle('active', b.getAttribute('data-rank')==='top'));
+  renderStateSelect();
+  renderWeekSelects();
+  syncBrandPills();
+  renderProductList(''); syncProductBtn();
+  document.getElementById('productSearch').value = '';
+  renderCompareChips();
+  renderAll();
+}
+
+/* ============ Filter summary + CSV/print ============ */
+function renderFilterSummary(agg){
+  const el = document.getElementById('filterSummary');
+  const wk = agg.activeLabels.length === DATA.weeks.length
+    ? `All ${DATA.weeks.length} weeks`
+    : `${agg.activeLabels[0]}&ndash;${agg.activeLabels[agg.activeLabels.length-1]} (${agg.activeLabels.length} wk${agg.activeLabels.length===1?'':'s'})`;
+  const catTxt = state.brands.size === DATA.brands.length ? 'all categories' : [...state.brands].join(', ');
+  const prodTxt = state.products.size === DATA.products.length ? 'all products' : state.products.size + ' product' + (state.products.size===1?'':'s');
+  const stateTxt = state.stateFilter === 'all' ? (country === 'NZ' ? 'both islands' : 'all states') : state.stateFilter;
+  const unitTxt = state.unitMode === 'gross' ? 'gross units (before returns)' : 'net units (after returns)';
+  el.innerHTML = `${country === 'NZ' ? 'New Zealand' : 'Australia'} &middot; Showing <b>${wk}</b> &middot; <b>${esc(catTxt)}</b> &middot; <b>${esc(stateTxt)}</b> &middot; <b>${prodTxt}</b> &middot; <b>${unitTxt}</b> &middot; <b>${fmt(agg.grand)}</b> units total`;
+}
+
+function exportCsv(){
+  const rows = activeRows();
+  let csv = 'Country,Week Ending,Category,Item Code,Description,Store,State,Site Type,Units\n';
+  rows.forEach(([w,s,b,p,q])=>{
+    const prod = DATA.products[p];
+    const name = DATA.stores[s];
+    const m = DATA.storeMeta[name] || {};
+    const line = [country, DATA.weekLabels[w], DATA.brands[b], prod.item, prod.desc,
+                  name, m.state || '', m.isTrade ? 'Trade Centre' : 'Retail Store', q]
+      .map(v => typeof v === 'string' && (v.includes(',') || v.includes('"')) ? '"'+v.replace(/"/g,'""')+'"' : v)
+      .join(',');
+    csv += line + '\n';
+  });
+  const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'bunnings-' + country.toLowerCase() + '-store-sales-filtered.csv';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+/* ============ KPI strip ============ */
+function renderKpis(agg){
+  const el = document.getElementById('kpiStrip');
+  const visible = visibleStores();
+  const ranked = Object.entries(agg.storeTotal).filter(([,t]) => t > 0).sort((a,b)=>b[1]-a[1]);
+  const topStore = ranked[0] || ['—', 0];
+  const unitLabel = state.unitMode === 'gross' ? 'Gross Units' : 'Total Units';
+  el.innerHTML = `
+    <div class="kpi"><p class="label">${unitLabel}</p><p class="value">${fmt(agg.grand)}</p><p class="sub">across ${agg.n} week${agg.n===1?'':'s'}</p></div>
+    <div class="kpi"><p class="label">Stores with sales</p><p class="value">${ranked.length}</p><p class="sub">of ${visible.length} store${visible.length===1?'':'s'}</p></div>
+    <div class="kpi"><p class="label">Weekly avg</p><p class="value">${fmt(agg.n ? agg.grand/agg.n : 0)}</p><p class="sub">units / week, filtered</p></div>
+    <div class="kpi"><p class="label">Top store</p><p class="value name" title="${esc(topStore[0])}">${esc(topStore[0])}</p><p class="sub">${fmt(topStore[1])} units</p></div>
+    <div class="kpi"><p class="label">Returns</p><p class="value">${fmt(agg.returns)}</p><p class="sub">negative lines, this period</p></div>
+  `;
+  const from = DATA.weekLabels[0] || '—', to = DATA.weekLabels[DATA.weekLabels.length-1] || '—';
+  document.getElementById('dateRangeText').textContent =
+    `Weekly Unit Sales By Store · ${from} – ${to} · ${DATA.weeks.length} Weekly Reports · ${country === 'NZ' ? 'New Zealand' : 'Australia'}`;
+}
+
+/* ============ Leaderboard ============ */
+function siteTag(name){
+  const m = DATA.storeMeta[name];
+  return m && m.isTrade ? '<span class="tag-trade">TRADE</span>' : '';
+}
+function renderBoard(agg, trends){
+  const el = document.getElementById('board');
+  const foot = document.getElementById('boardFoot');
+  const weakest = state.storeRank === 'weakest';
+  document.getElementById('rankTitle').textContent = weakest ? 'Weakest Stores' : 'Top Stores';
+  const ranked = Object.entries(agg.storeTotal)
+    .filter(([name,t]) => t > 0 && storeInSiteType(name))
+    .sort((a,b)=> weakest ? a[1]-b[1] : b[1]-a[1]);
+  if (ranked.length === 0){
+    // Collapse the grid, or the reserved rows leave a tall empty gap.
+    el.style.setProperty('--board-rows', 1);
+    el.innerHTML = '<div class="empty-state">No stores match the current filters</div>';
+    foot.innerHTML = '';
+    return;
+  }
+  const shown = ranked.slice(0, state.boardLimit);
+  // Fill down the left column first, then the right.
+  el.style.setProperty('--board-rows', Math.max(1, Math.ceil(shown.length / 2)));
+  const max = weakest ? shown[shown.length-1][1] : shown[0][1];
+  el.innerHTML = shown.map(([name,total],i)=>{
+    const t = trends[name];
+    return `
+    <div class="board-row${state.selectedStore===name && state.tab==='detail' ? ' active':''}" data-name="${esc(name)}">
+      <span class="board-rank">${i+1}</span>
+      <div class="board-main">
+        <div class="board-name">${esc(name)}${siteTag(name)}</div>
+        <div class="board-track"><div class="board-fill" style="width:${max>0?(total/max*100).toFixed(1):0}%"></div></div>
+      </div>
+      <div class="board-right">
+        <span class="board-value">${fmt(total)}</span>
+        ${t ? trendBadgeHtml(t) : ''}
+      </div>
+    </div>
+  `;}).join('');
+  foot.innerHTML = ranked.length > shown.length
+    ? `<button data-more="board">Show all ${ranked.length} stores</button>`
+    : (ranked.length > 25 ? `<button data-more="board-less">Show top 25 only</button>` : '');
+  bindBoardRows(el, agg);
+}
+function bindBoardRows(el, agg){
+  el.querySelectorAll('.board-row').forEach(row=>{
+    row.addEventListener('click', ()=>{
+      setTab('detail');
+      selectStore(row.getAttribute('data-name'), agg);
+    });
+  });
+}
+function wireBoardFooters(){
+  document.body.addEventListener('click', (e)=>{
+    const btn = e.target.closest('[data-more]');
+    if (!btn) return;
+    const k = btn.getAttribute('data-more');
+    if (k === 'board') state.boardLimit = Infinity;
+    else if (k === 'board-less') state.boardLimit = 25;
+    else if (k === 'nomove') state.noMoveLimit = Infinity;
+    else if (k === 'nomove-less') state.noMoveLimit = 25;
+    renderAll();
+  });
+}
+
+/* ============ No Movement ============ */
+function computeLastSaleIdx(){
+  const anyState = state.stateFilter === 'all';
+  const rows = DATA.rows.filter(([w,s,b,p,q]) =>
+    state.brands.has(DATA.brands[b]) && state.products.has(p) &&
+    (anyState || storeInState(DATA.stores[s])));
+  const lastSaleIdx = {};
+  visibleStores().forEach(s => { lastSaleIdx[s] = -1; });
+  rows.forEach(([w,s,b,p,q]) => {
+    const useQ = state.unitMode === 'gross' ? Math.max(q, 0) : q;
+    if (useQ <= 0) return;
+    const name = DATA.stores[s];
+    if (lastSaleIdx[name] === undefined) return;
+    if (w > lastSaleIdx[name]) lastSaleIdx[name] = w;
+  });
+  return lastSaleIdx;
+}
+function renderNoMovement(agg){
+  const el = document.getElementById('noMoveBoard');
+  const foot = document.getElementById('noMoveFoot');
+  const countEl = document.getElementById('noMoveCount');
+  const lastSaleIdx = computeLastSaleIdx();
+  const totalWeeks = DATA.weeks.length;
+  const candidates = visibleStores().filter(name => (agg.storeTotal[name] || 0) === 0 && storeInSiteType(name));
+  countEl.textContent = candidates.length ? ` (${candidates.length})` : '';
+  if (candidates.length === 0){
+    el.style.setProperty('--board-rows', 1);
+    el.innerHTML = '<div class="empty-state">Every store in this selection sold at least one unit &mdash; nice.</div>';
+    foot.innerHTML = '';
+    return;
+  }
+  const withStaleness = candidates.map(name => {
+    const lastIdx = lastSaleIdx[name];
+    const weeksSince = lastIdx >= 0 ? (totalWeeks - 1 - lastIdx) : null;
+    return { name, lastIdx, weeksSince };
+  }).sort((a,b) => {
+    if (a.lastIdx === -1 && b.lastIdx === -1) return a.name.localeCompare(b.name);
+    if (a.lastIdx === -1) return -1;
+    if (b.lastIdx === -1) return 1;
+    return a.lastIdx - b.lastIdx;
+  });
+  const shown = withStaleness.slice(0, state.noMoveLimit);
+  const maxWeeksSince = Math.max(1, ...shown.map(r => r.weeksSince == null ? totalWeeks : r.weeksSince));
+  el.style.setProperty('--board-rows', Math.max(1, Math.ceil(shown.length / 2)));
+  el.innerHTML = shown.map((r,i) => {
+    const label = r.lastIdx === -1
+      ? 'No Sales On Record'
+      : (r.weeksSince === 0 ? 'Last Sale This Week' : `Last Sale ${r.weeksSince} Wk${r.weeksSince===1?'':'s'} Ago`);
+    const fillPct = r.lastIdx === -1 ? 100 : Math.min(100, (r.weeksSince / maxWeeksSince) * 100);
+    return `
+    <div class="board-row" data-name="${esc(r.name)}">
+      <span class="board-rank">${i+1}</span>
+      <div class="board-main">
+        <div class="board-name">${esc(r.name)}${siteTag(r.name)}</div>
+        <div class="board-track"><div class="board-fill" style="width:${fillPct.toFixed(1)}%;background:var(--critical);"></div></div>
+      </div>
+      <div class="board-right">
+        <span class="board-value" style="font-size:12px;font-weight:600;">${label}</span>
+      </div>
+    </div>`;
+  }).join('');
+  foot.innerHTML = withStaleness.length > shown.length
+    ? `<button data-more="nomove">Show all ${withStaleness.length} stores</button>`
+    : (withStaleness.length > 25 ? `<button data-more="nomove-less">Show first 25 only</button>` : '');
+  bindBoardRows(el, agg);
+}
+
+/* ============ Store select ============ */
+function renderSelect(agg){
+  const sel = document.getElementById('storeSelect');
+  const alpha = visibleStores().slice().sort((a,b)=>a.localeCompare(b));
+  const cur = sel.value;
+  sel.innerHTML = alpha.map(s=>
+    `<option value="${esc(s)}">${esc(s)} — ${fmt(agg.storeTotal[s]||0)} units</option>`).join('');
+  if (state.selectedStore && alpha.includes(state.selectedStore)) sel.value = state.selectedStore;
+  else if (cur && alpha.includes(cur)) sel.value = cur;
+}
+
+function selectStore(name, agg){
+  state.selectedStore = name;
+  saveLastStore(name);
+  document.getElementById('storeSelect').value = name;
+  document.querySelectorAll('.board-row').forEach(r=>r.classList.toggle('active', r.getAttribute('data-name')===name && state.tab==='detail'));
+  renderStoreDetail(agg);
+}
+
+function renderStoreDetail(agg){
+  const name = state.selectedStore;
+  if (!name) return;
+  const total = agg.storeTotal[name] || 0;
+  const weekly = agg.storeWeek[name] || new Array(agg.n).fill(0);
+  const weeksActive = weekly.filter(v=>v>0).length;
+  const avgActive = weeksActive ? total/weeksActive : 0;
+  const maxIdx = weekly.indexOf(Math.max(...weekly));
+  const bestLabel = weekly.length && weekly[maxIdx] > 0 ? agg.activeLabels[maxIdx] : '—';
+  const t = lastTrends[name];
+  const trendHtml = trendBadgeHtml(t) || '<span class="trend flat">No Prior Data</span>';
+  const m = DATA.storeMeta[name] || {};
+
+  document.getElementById('storeKpis').innerHTML = `
+    <div class="mini-kpi"><p class="label">Total Units</p><p class="value">${fmt(total)}</p></div>
+    <div class="mini-kpi"><p class="label">Active Weeks</p><p class="value">${weeksActive} / ${agg.n}</p></div>
+    <div class="mini-kpi"><p class="label">Avg / active week</p><p class="value">${fmt(avgActive)}</p></div>
+    <div class="mini-kpi"><p class="label">Best Week</p><p class="value">${fmt(weekly[maxIdx]||0)} <span style="font-size:11px;font-weight:500;color:var(--text-muted);">(${bestLabel})</span></p></div>
+    <div class="mini-kpi"><p class="label">Recent trend</p><p class="value small">${trendHtml}</p></div>
+  `;
+  renderBarChart(document.getElementById('storeChart'), weekly, agg.activeLabels);
+
+  const prodMap = agg.storeProduct[name] || new Map();
+  const entries = [...prodMap.entries()].map(([pi,qty])=>({...DATA.products[pi], qty})).sort((a,b)=>b.qty-a.qty);
+  const tbody = document.getElementById('productTable');
+  tbody.innerHTML = entries.length === 0
+    ? `<tr><td colspan="4" style="text-align:center;color:var(--text-muted);">No product lines match the current filters</td></tr>`
+    : entries.map(p=>`<tr><td class="item">${esc(p.item)}</td><td class="desc">${esc(p.desc)}</td><td class="brand">${esc(p.brand)}</td><td class="num">${fmt(p.qty)}</td></tr>`).join('');
+}
+
+/* ============ Compare tab ============ */
+function renderCompareChips(){
+  const el = document.getElementById('compareChips');
+  el.innerHTML = state.compareStores.map((name,i)=>`
+    <span class="chip"><span class="sw" style="background:${SERIES_COLORS[i%SERIES_COLORS.length]}"></span>${esc(name)}<button data-name="${esc(name)}" aria-label="Remove">&times;</button></span>
+  `).join('');
+  el.querySelectorAll('button').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      state.compareStores = state.compareStores.filter(n=>n!==btn.getAttribute('data-name'));
+      renderCompareChips(); renderCompareTab(lastAgg);
+    });
+  });
+}
+function renderStoreAddList(filterText){
+  const listEl = document.getElementById('storeAddList');
+  const ft = (filterText||'').toLowerCase();
+  const opts = visibleStores()
+    .filter(s => !state.compareStores.includes(s) && (!ft || s.toLowerCase().includes(ft)))
+    .slice(0, 200);
+  listEl.innerHTML = opts.length
+    ? opts.map(s=>`<div class="chk-row" data-name="${esc(s)}"><span class="ci-item">${esc(s)}${siteTag(s)}</span></div>`).join('')
+    : '<div style="padding:10px;color:var(--text-muted);font-size:12px;">No matches</div>';
+  listEl.querySelectorAll('.chk-row').forEach(row=>{
+    row.addEventListener('click', ()=>{
+      if (state.compareStores.length >= 6) return;
+      state.compareStores.push(row.getAttribute('data-name'));
+      renderCompareChips(); renderStoreAddList(document.getElementById('storeAddSearch').value);
+      renderCompareTab(lastAgg);
+      document.getElementById('storeAddPanel').classList.remove('show');
+    });
+  });
+}
+function wireCompareAdd(){
+  const btn = document.getElementById('storeAddBtn');
+  const panel = document.getElementById('storeAddPanel');
+  btn.addEventListener('click', (e)=>{ e.stopPropagation(); renderStoreAddList(document.getElementById('storeAddSearch').value); panel.classList.toggle('show'); });
+  document.addEventListener('click', (e)=>{ if (!document.getElementById('storeAddDropdown').contains(e.target)) panel.classList.remove('show'); });
+  document.getElementById('storeAddSearch').addEventListener('input', (e)=>renderStoreAddList(e.target.value));
+}
+
+function renderCompareTab(agg){
+  if (!agg) return;
+  const series = state.compareStores.map(name => ({ name, values: agg.storeWeek[name] || new Array(agg.n).fill(0) }));
+  renderLineChart(document.getElementById('compareChart'), series, agg.activeLabels);
+
+  const legendEl = document.getElementById('compareLegend');
+  legendEl.innerHTML = series.map((s,i)=>`<span class="legend-item"><span class="sw" style="background:${SERIES_COLORS[i%SERIES_COLORS.length]}"></span>${esc(s.name)}</span>`).join('');
+
+  const tbody = document.getElementById('compareTable');
+  if (series.length === 0){
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--text-muted);">No stores selected yet</td></tr>`;
+  } else {
+    tbody.innerHTML = series.map(s=>{
+      const total = s.values.reduce((a,b)=>a+b,0);
+      const weeksActive = s.values.filter(v=>v>0).length;
+      const avg = weeksActive ? total/weeksActive : 0;
+      const maxIdx = s.values.indexOf(Math.max(...s.values));
+      const bestLabel = s.values.length && s.values[maxIdx] > 0 ? agg.activeLabels[maxIdx] : '—';
+      return `<tr><td class="item">${esc(s.name)}</td><td class="num">${fmt(total)}</td><td class="num">${weeksActive} / ${agg.n}</td><td class="num">${fmt(avg)}</td><td>${bestLabel}</td></tr>`;
+    }).join('');
+  }
+}
+
+/* ============ Tabs ============ */
+function setTab(tab){
+  state.tab = tab;
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('active', b.getAttribute('data-tab')===tab));
+  document.getElementById('tab-detail').classList.toggle('active', tab==='detail');
+  document.getElementById('tab-compare').classList.toggle('active', tab==='compare');
+  document.querySelectorAll('.board-row').forEach(r=>r.classList.toggle('active', tab==='detail' && r.getAttribute('data-name')===state.selectedStore));
+}
+function wireTabs(){
+  document.getElementById('tabs').addEventListener('click', (evt)=>{
+    const btn = evt.target.closest('button');
+    if (!btn) return;
+    setTab(btn.getAttribute('data-tab'));
+  });
+}
+
+/* ============ Master render ============ */
+let lastAgg = null;
+let lastTrends = {};
+function renderAll(){
+  const rows = activeRows();
+  const agg = aggregate(rows);
+  const trends = computeTrends();
+  lastAgg = agg; lastTrends = trends;
+  renderKpis(agg);
+  renderFilterSummary(agg);
+  renderCompanyChart(agg);
+  renderBoard(agg, trends);
+  renderNoMovement(agg);
+  updateFreshnessBadge();
+  renderSelect(agg);
+  if (!state.selectedStore || !(state.selectedStore in agg.storeTotal)) {
+    const ranked = Object.entries(agg.storeTotal).filter(([,t])=>t>0).sort((a,b)=>b[1]-a[1]);
+    state.selectedStore = (ranked[0] || [visibleStores()[0]])[0] || null;
+  }
+  if (state.selectedStore) document.getElementById('storeSelect').value = state.selectedStore;
+  renderStoreDetail(agg);
+  renderCompareTab(agg);
+}
+function renderCompanyChart(agg){
+  renderBarChart(document.getElementById('companyChart'), agg.weekTotals, agg.activeLabels);
+}
+
+/* ============ Badges ============ */
+function updateSourceBadge(ok, msg){
+  const b = document.getElementById('srcBadge');
+  const t = document.getElementById('srcBadgeText');
+  b.classList.toggle('live', !!ok);
+  t.textContent = msg || (ok
+    ? 'Live Data (Supabase) · ' + RAW.length.toLocaleString() + ' rows in ' + loadSecs + 's'
+    : 'Load Failed — Click To Retry');
+}
+function updateFreshnessBadge(){
+  const badge = document.getElementById('freshnessBadge');
+  if (!DATA.weeks.length){ badge.textContent = ''; badge.className = 'freshness'; return; }
+  const latestLabel = DATA.weekLabels[DATA.weekLabels.length-1];
+  const latestDate = weekEndDate(DATA.weeks[DATA.weeks.length-1]);
+  const daysSince = Math.floor((Date.now() - latestDate.getTime()) / 86400000);
+  const weeksSince = Math.max(0, Math.floor(daysSince/7));
+  let cls, label;
+  if (weeksSince < 2){ cls = 'fresh'; label = 'Up To Date'; }
+  else if (weeksSince < 4){ cls = 'due'; label = `${weeksSince} Wks Behind`; }
+  else { cls = 'stale'; label = `${weeksSince} Wks Behind`; }
+  badge.className = 'freshness ' + cls;
+  badge.textContent = `Latest Week: ${latestLabel} · ${label}`;
+}
+
+/* ============ Country switch ============
+   AUD and NZD sell-out are never added together, and NZ carries its own
+   shorter Saleout list, so switching country rebuilds DATA from scratch
+   and resets the filters rather than trying to carry them across. */
+function applyCountry(c, firstRun){
+  country = c;
+  saveCountry(c);
+  document.querySelectorAll('#segCountry button').forEach(b=>
+    b.classList.toggle('active', b.getAttribute('data-country') === c));
+  DATA = buildDataForCountry(c);
+  resetStateDefaults();
+  if (!DATA.weeks.length){
+    document.getElementById('dash').style.display = 'none';
+    showLoadError('No ' + (c === 'NZ' ? 'New Zealand' : 'Australia') + ' rows found in Supabase yet. Upload a ' + c + ' weekly CSV to populate this view.');
+    return;
+  }
+  document.getElementById('loadState').classList.remove('show');
+  document.getElementById('dash').style.display = '';
+
+  renderBrandPills();
+  renderStateSelect();
+  renderWeekSelects();
+  document.querySelectorAll('#segRange button').forEach(b=>b.classList.toggle('active', b.getAttribute('data-range')==='all'));
+  document.getElementById('rangeCustom').classList.remove('show');
+  document.querySelectorAll('#segUnits button').forEach(b=>b.classList.toggle('active', b.getAttribute('data-unit')==='net'));
+  document.querySelectorAll('#segSiteType button').forEach(b=>b.classList.toggle('active', b.getAttribute('data-site')==='all'));
+  document.querySelectorAll('#segStoreRank button').forEach(b=>b.classList.toggle('active', b.getAttribute('data-rank')==='top'));
+  syncBrandPills();
+  renderProductList(''); syncProductBtn();
+  document.getElementById('productSearch').value = '';
+
+  const savedStore = firstRun ? loadLastStore() : null;
+  state.selectedStore = (savedStore && DATA.stores.includes(savedStore)) ? savedStore : null;
+
+  renderAll();
+
+  // Seed the compare tab with the three strongest stores, as on the other
+  // two dashboards.
+  state.compareStores = Object.entries(lastAgg.storeTotal)
+    .filter(([,t])=>t>0).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([n])=>n);
+  renderCompareChips();
+  renderCompareTab(lastAgg);
+}
+function wireCountry(){
+  document.getElementById('segCountry').addEventListener('click', (evt)=>{
+    const btn = evt.target.closest('button');
+    if (!btn) return;
+    const c = btn.getAttribute('data-country');
+    if (c === country) return;
+    if (!RAW.length) return;
+    applyCountry(c, false);
+  });
+}
+
+function showLoadError(msg){
+  const el = document.getElementById('loadState');
+  el.classList.add('show','err');
+  el.innerHTML = esc(msg) + '<br><button class="retry" id="retryLoad">Try again</button>';
+  document.getElementById('retryLoad').addEventListener('click', boot);
+}
+
+/* ---------- CSV upload -------------------------------------------------
+   Byte-for-byte the same pipeline as the Inventory Tracker: same column
+   mapping, same YYYYMMDD -> ISO conversion, same AU/NZ detection from the
+   region codes, same upsert on (wk_start,item,store,country) so re-adding
+   a week overwrites it instead of duplicating it. Uploading from here is
+   identical to uploading from index.html.                                */
+const CSV_MAP = {
+  "Wk_Start":"wk_start", "Item":"item", "Description":"description",
+  "State":"state", "Store":"store", "Store_Name":"store_name",
+  "Units_Sold":"units_sold", "Sales_Value":"sales_value",
+  "SOH":"soh", "SOH_Value":"soh_value"
+};
+const NZ_REGIONS = new Set(["NI","SI"]);
+let pendingRows = null;
+
+function setStatus(msg, cls){
+  const el = document.getElementById("uploadStatus");
+  el.textContent = msg || "";
+  el.className = cls || "";
+}
+
+// Minimal RFC4180-ish parser: the Bunnings export quotes some fields and
+// descriptions can contain commas, so a naive split(",") corrupts rows.
+function parseCsv(text){
+  const rows = [];
+  let row = [], field = "", inQ = false;
+  for(let i = 0; i < text.length; i++){
+    const c = text[i];
+    if(inQ){
+      if(c === '"'){
+        if(text[i+1] === '"'){ field += '"'; i++; }
+        else inQ = false;
+      } else field += c;
+    } else if(c === '"'){ inQ = true; }
+    else if(c === ","){ row.push(field); field = ""; }
+    else if(c === "\n"){ row.push(field); field = ""; if(row.some(v=>v!=="")) rows.push(row); row = []; }
+    else if(c !== "\r"){ field += c; }
+  }
+  row.push(field);
+  if(row.some(v=>v!=="")) rows.push(row);
+  return rows;
+}
+
+function csvToRecords(text){
+  const table = parseCsv(text);
+  if(table.length < 2) throw new Error("That file has no data rows.");
+  const head = table[0].map(h => h.trim());
+  const missing = Object.keys(CSV_MAP).filter(c => !head.includes(c));
+  if(missing.length) throw new Error("Not a Bunnings weekly export — missing column(s): " + missing.join(", "));
+  const idx = {};
+  for(const [src, dest] of Object.entries(CSV_MAP)) idx[dest] = head.indexOf(src);
+  const idxStatus = head.indexOf("Status"); // optional — not all exports include it
+
+  const out = [];
+  const regions = new Set();
+  for(let i = 1; i < table.length; i++){
+    const t = table[i];
+    const raw = (t[idx.wk_start] || "").trim();
+    if(!raw) continue;
+    const iso = raw.length === 8 && /^\d{8}$/.test(raw)
+      ? raw.slice(0,4) + "-" + raw.slice(4,6) + "-" + raw.slice(6,8)
+      : raw;
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(iso)) throw new Error("Unexpected Wk_Start value: " + raw);
+    const num = k => { const v = parseFloat(t[idx[k]]); return isNaN(v) ? 0 : v; };
+    const st = (t[idx.state] || "").trim();
+    regions.add(st);
+    out.push({
+      wk_start: iso,
+      item: (t[idx.item] || "").trim(),
+      description: (t[idx.description] || "").trim(),
+      state: st,
+      store: (t[idx.store] || "").trim(),
+      store_name: (t[idx.store_name] || "").trim(),
+      units_sold: num("units_sold"),
+      sales_value: num("sales_value"),
+      soh: num("soh"),
+      soh_value: num("soh_value"),
+      status: idxStatus !== -1 ? (t[idxStatus] || "").trim() || null : null
+    });
+  }
+  if(!out.length) throw new Error("No usable rows found in that file.");
+
+  // NZ files carry NI/SI only; AU files carry state codes. Mixed = wrong file.
+  const isNZ = [...regions].every(s => NZ_REGIONS.has(s));
+  const isAU = [...regions].every(s => !NZ_REGIONS.has(s));
+  if(!isNZ && !isAU) throw new Error("File mixes NZ (NI/SI) and AU regions — please upload them separately.");
+  const ctry = isNZ ? "NZ" : "AU";
+  out.forEach(r => { r.country = ctry; });
+
+  const weeks = [...new Set(out.map(r => r.wk_start))].sort();
+  return { records: out, country: ctry, weeks };
+}
+
+async function upsertBatch(batch){
+  const res = await fetch(SUPABASE_URL + "/rest/v1/bunnings_weekly_inventory?on_conflict=wk_start,item,store,country", {
+    method: "POST",
+    headers: {
+      apikey: SUPABASE_KEY,
+      Authorization: "Bearer " + SUPABASE_KEY,
+      "Content-Type": "application/json",
+      Prefer: "resolution=merge-duplicates,return=minimal"
+    },
+    body: JSON.stringify(batch)
+  });
+  if(!res.ok) throw new Error("Supabase rejected the upload (" + res.status + "): " + (await res.text()).slice(0,200));
+}
+
+function initUpload(){
+  const input = document.getElementById("csvInput");
+  const choose = document.getElementById("chooseCsv");
+  const go = document.getElementById("doUpload");
+
+  choose.addEventListener("click", () => input.click());
+
+  input.addEventListener("change", async () => {
+    pendingRows = null;
+    go.disabled = true;
+    const file = input.files && input.files[0];
+    if(!file) return setStatus("");
+    try{
+      setStatus("Reading " + file.name + "…", "busy");
+      const parsed = csvToRecords(await file.text());
+      pendingRows = parsed;
+      const wk = parsed.weeks.length === 1 ? parsed.weeks[0]
+        : parsed.weeks[0] + " to " + parsed.weeks[parsed.weeks.length-1];
+      setStatus(file.name + ": " + parsed.records.length.toLocaleString() + " rows, " +
+        parsed.country + ", week " + wk + ". Ready to add.", "ok");
+      go.disabled = false;
+    }catch(err){
+      setStatus(err.message, "err");
+    }
+  });
+
+  go.addEventListener("click", async () => {
+    if(!pendingRows) return;
+    const { records, country: ctry, weeks } = pendingRows;
+    go.disabled = true; choose.disabled = true;
+    try{
+      const SIZE = 500;
+      for(let i = 0; i < records.length; i += SIZE){
+        await upsertBatch(records.slice(i, i + SIZE));
+        setStatus("Saving… " + Math.min(i + SIZE, records.length).toLocaleString() +
+          " / " + records.length.toLocaleString(), "busy");
+      }
+      setStatus("Added " + records.length.toLocaleString() + " rows (" + ctry + ", " +
+        weeks.length + " week" + (weeks.length === 1 ? "" : "s") + "). Reloading…", "ok");
+      pendingRows = null;
+      input.value = "";
+      _wCache.clear();
+      await loadData();
+      updateSourceBadge(true);
+      // Land on the country that was just uploaded, so the new week is visible.
+      applyCountry(ctry, false);
+      setStatus("Dashboard updated.", "ok");
+    }catch(err){
+      setStatus(err.message, "err");
+    }finally{
+      choose.disabled = false;
+    }
+  });
+}
+
+/* ============ Boot ============ */
+let wiredOnce = false;
+async function boot(){
+  const ls = document.getElementById('loadState');
+  ls.classList.remove('err');
+  ls.classList.add('show');
+  ls.innerHTML = '<div class="spinner"></div>Loading Bunnings sales data&hellip;';
+  document.getElementById('dash').style.display = 'none';
+  updateSourceBadge(false, 'Connecting…');
+
+  if (!wiredOnce){
+    wiredOnce = true;
+    wireCountry();
+    wireBrandPills();
+    wireStateSelect();
+    wireProductDropdown();
+    wireWeekRange();
+    wireSeg('segUnits', 'data-unit', v => { state.unitMode = v; });
+    wireSeg('segSiteType', 'data-site', v => { state.siteType = v; });
+    wireSeg('segStoreRank', 'data-rank', v => { state.storeRank = v; });
+    wireTabs();
+    wireCompareAdd();
+    wireBoardFooters();
+    initUpload();
+    document.getElementById('btnReset').addEventListener('click', resetFilters);
+    document.getElementById('btnCsv').addEventListener('click', exportCsv);
+    document.getElementById('btnPrint').addEventListener('click', ()=>window.print());
+    document.getElementById('storeSelect').addEventListener('change', (e)=> selectStore(e.target.value, lastAgg));
+    document.getElementById('srcBadge').addEventListener('click', boot);
+    window.addEventListener('resize', ()=>{
+      if (lastAgg){
+        renderCompanyChart(lastAgg);
+        renderStoreDetail(lastAgg);
+        renderCompareTab(lastAgg);
+      }
+    });
+  }
+
+  try{
+    await loadData();
+  }catch(err){
+    updateSourceBadge(false);
+    showLoadError("Couldn't load data from Supabase: " + err.message);
+    return;
+  }
+  updateSourceBadge(true);
+  const saved = loadCountry();
+  applyCountry(saved === 'NZ' || saved === 'AU' ? saved : 'AU', true);
+}
+
+boot();
+</script>
+</body>
+</html>

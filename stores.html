@@ -1610,7 +1610,7 @@ function updateSourceBadge(ok, msg){
   const t = document.getElementById('srcBadgeText');
   b.classList.toggle('live', !!ok);
   t.textContent = msg || (ok
-    ? 'Live Data (Supabase) · ' + RAW.length.toLocaleString() + ' rows in ' + loadSecs + 's'
+    ? 'Live Data (Supabase)'
     : 'Load Failed — Click To Retry');
 }
 function updateFreshnessBadge(){

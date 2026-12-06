@@ -608,15 +608,29 @@ async function loadData(){
   const started = performance.now();
   try{
     // How many fact rows are there? (cheap HEAD-style count)
-    let cntRes, cntTry = 0;
+    let cntRes, cntTry = 0, netTry = 0;
     while(true){
-      cntRes = await fetch(SUPABASE_URL + "/rest/v1/bunnings_facts?select=wk_start&limit=1", {
-        headers: {
-          apikey: SUPABASE_KEY,
-          Authorization: "Bearer " + SUPABASE_KEY,
-          Prefer: "count=exact"
+      // A cold Supabase NANO instance refuses the very first connection
+      // outright. That surfaces as a TypeError ("Failed to fetch") with no
+      // HTTP status, so the status-code retry below never sees it. Every
+      // other request on this page retries via sbFetch; this one runs first,
+      // which makes it the most likely to meet a cold start and, until this
+      // guard, the only one that gave up instantly and showed an error.
+      try{
+        cntRes = await fetch(SUPABASE_URL + "/rest/v1/bunnings_facts?select=wk_start&limit=1", {
+          headers: {
+            apikey: SUPABASE_KEY,
+            Authorization: "Bearer " + SUPABASE_KEY,
+            Prefer: "count=exact"
+          }
+        });
+      }catch(err){
+        if(err instanceof TypeError && netTry < 5){
+          await sleep(600 * Math.pow(2, netTry++));
+          continue;
         }
-      });
+        throw err;
+      }
       if(cntRes.ok) break;
       if((cntRes.status >= 500 || cntRes.status === 429) && cntTry < 4){
         await sleep(400 * Math.pow(2, cntTry++));

@@ -1,238 +1,584 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Bunnings — Sales per Model per Store</title>
+<title>Bunnings Sales per Model</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  :root { --bg: #F9F9F7; --panel: #FCFCFB; --panel-border: rgba(11,11,11,0.1); --text: #0B0B0B; --muted: #898781; --navy: #2A78D6; --green: #0CA30C; --amber: #E0B94F; --red: #D03B3B; }
-  *{box-sizing:border-box;}
-  body{margin:0;background:var(--bg);color:var(--text);font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;}
-  header{padding:22px 28px 14px;border-bottom:1px solid var(--panel-border);display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px;}
-  header h1{margin:0;font-size:20px;font-weight:600;letter-spacing:.2px;}
-  header .sub{color:var(--muted);font-size:12.5px;margin-top:4px;}
-  #latestWeek{font-size:13px;font-weight:600;margin-bottom:3px;text-align:right;}
-  #lastUpdated{color:var(--muted);font-size:12px;text-align:right;}
-  .stale-badge{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;}
-  .stale-badge.fresh{background:rgba(46,158,91,.15);color:var(--green);}
-  .stale-badge.due{background:rgba(224,185,79,.15);color:var(--amber);}
-  .stale-badge.stale{background:rgba(192,57,43,.15);color:#D03B3B;}
+:root{
+  --page-bg:#f9f9f7;
+  --surface:#fcfcfb;
+  --surface-2:#ffffff;
+  --text-primary:#0b0b0b;
+  --text-secondary:#52514e;
+  --text-muted:#898781;
+  --border:rgba(11,11,11,0.10);
+  --grid:#e1e0d9;
+  --baseline:#c3c2b7;
+  --accent:#2a78d6;
+  --accent-soft:rgba(42,120,214,0.12);
+  --accent-wash:rgba(42,120,214,0.08);
+  --good:#0ca30c;
+  --critical:#d03b3b;
+  --warn:#b8860b;
+  --good-soft:rgba(12,163,12,0.12);
+  --warn-soft:rgba(184,134,11,0.14);
+  --critical-soft:rgba(208,59,59,0.12);
+  --shadow:0 1px 2px rgba(11,11,11,0.04), 0 8px 24px rgba(11,11,11,0.06);
+  /* categorical series slots — fixed order (validated palette) */
+  --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a; --s4:#eda100; --s5:#e87ba4; --s6:#008300; --s7:#4a3aa7; --s8:#e34948;
+  color-scheme:light;
+}
+/* Dark mode auto-switch removed (Oct 2026) — forced to always render light,
+   matching index.html / bing-lee-store-sales.html (see those files for why). */
 
-  .country-tabs{display:flex;gap:4px;padding:14px 28px 0;}
-  .country-tabs button{background:var(--panel);border:1px solid var(--panel-border);color:var(--muted);
-    font-family:inherit;font-size:13px;font-weight:600;padding:8px 20px;min-width:140px;text-align:center;
-    border-radius:9px;cursor:pointer;transition:all .12s ease;}
-  .country-tabs button:hover{color:var(--text);border-color:rgba(11,11,11,0.3);}
-  .country-tabs button.active{background:var(--navy);color:#fff;border-color:var(--navy);}
+*{box-sizing:border-box;}
+html,body{background:var(--page-bg);}
+body{
+  color:var(--text-primary);
+  font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  padding-inline:16px;
+  padding-block:28px 48px;
+  margin:0;
+}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:22px;}
 
-  .filters{display:flex;flex-wrap:wrap;gap:10px;padding:16px 28px;border-bottom:1px solid var(--panel-border);align-items:center;}
-  .filter-group{display:flex;gap:6px;flex-wrap:wrap;}
-  .filter-label{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin-right:4px;align-self:center;}
-  .chip{padding:6px 14px;border-radius:20px;background:var(--panel);border:1px solid var(--panel-border);
-    color:var(--muted);font-size:12.5px;cursor:pointer;user-select:none;transition:all .12s ease;}
-  .chip:hover{border-color:rgba(11,11,11,0.3);color:var(--text);}
-  .chip.active{background:var(--navy);color:#fff;border-color:var(--navy);}
-  select,input[type=search]{background:var(--panel);color:var(--text);border:1px solid var(--panel-border);
-    border-radius:8px;padding:6px 10px;font-size:12.5px;font-family:inherit;}
-  input[type=search]{min-width:250px;}
+/* ---------- Titlebar ---------- */
+.titlebar{background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow);padding:16px 22px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;}
+.dots{display:flex;gap:7px;flex:0 0 auto;}
+.dot{width:12px;height:12px;border-radius:50%;}
+.dot.red{background:#ff5f57;} .dot.yellow{background:#febc2e;} .dot.green{background:#28c840;}
+.titletext{flex:1 1 220px;min-width:0;}
+.titletext h1{font-size:16px;font-weight:600;margin:0;letter-spacing:-0.01em;}
+.titletext p{margin:2px 0 0;font-size:12.5px;color:var(--text-muted);}
+.toolbtns{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+.iconbtn{
+  display:inline-flex;align-items:center;gap:6px;
+  font-size:12px;font-weight:600;font-family:inherit;
+  color:var(--text-secondary);background:var(--surface-2);
+  border:1px solid var(--border);border-radius:9px;padding:7px 13px;cursor:pointer;
+  text-decoration:none;
+}
+.iconbtn:hover{color:var(--text-primary);border-color:var(--accent);}
+.freshness{display:inline-flex;align-items:center;font-size:11px;font-weight:600;padding:5px 10px;border-radius:99px;white-space:nowrap;border:1px solid var(--border);background:var(--surface-2);color:var(--text-secondary);}
+.freshness.fresh{color:var(--good);border-color:transparent;background:var(--good-soft);}
+.freshness.due{color:var(--warn);border-color:transparent;background:var(--warn-soft);}
+.freshness.stale{color:var(--critical);border-color:transparent;background:var(--critical-soft);}
+.srcbadge{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;padding:5px 10px;border-radius:99px;white-space:nowrap;border:1px solid var(--border);color:var(--text-secondary);cursor:pointer;background:var(--surface-2);font-family:inherit;}
+.srcbadge .dot2{width:7px;height:7px;border-radius:50%;background:var(--text-muted);}
+.srcbadge.live .dot2{background:var(--good);}
+.srcbadge.live{color:var(--good);}
 
-  main{padding:22px 28px 40px;}
-  .kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:18px;}
-  .kpi{background:var(--panel);border:1px solid var(--panel-border);border-radius:12px;padding:16px 18px;}
-  .kpi .label{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin-bottom:8px;}
-  .kpi .value{font-size:23px;font-weight:700;}
-  .kpi .sub{font-size:11.5px;color:var(--muted);margin-top:4px;}
+/* ---------- Error banner ---------- */
+#loadError{display:none;background:var(--critical-soft);border:1px solid var(--critical);color:var(--critical);
+  padding:12px 18px;border-radius:12px;font-size:13px;font-weight:500;}
 
-  .panel{background:var(--panel);border:1px solid var(--panel-border);border-radius:12px;padding:18px 20px;margin-bottom:18px;overflow-x:auto;}
-  .panel h2{font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin:0 0 14px;
-    display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;}
-  .toggle{display:flex;gap:6px;}
-  .toggle span{padding:3px 10px;border-radius:14px;border:1px solid var(--panel-border);font-size:11px;
-    cursor:pointer;text-transform:none;letter-spacing:0;}
-  .toggle span.active{background:var(--navy);color:#fff;border-color:var(--navy);}
-  .btn{font-family:inherit;font-size:12px;font-weight:600;padding:6px 14px;border-radius:8px;
-    border:1px solid var(--panel-border);background:#FCFCFB;color:var(--text);cursor:pointer;}
-  .btn:hover{border-color:rgba(11,11,11,0.3);}
+/* ---------- KPI strip ---------- */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow);padding:16px 18px;min-width:0;}
+.kpi .label{font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:0.04em;color:var(--text-muted);margin:0 0 8px;}
+.kpi .value{font-size:26px;font-weight:600;letter-spacing:-0.01em;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.kpi .sub{margin:4px 0 0;font-size:12px;color:var(--text-secondary);}
 
-  table{width:100%;border-collapse:collapse;font-size:13px;}
-  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--panel-border);white-space:nowrap;}
-  th{color:var(--muted);font-weight:600;text-transform:uppercase;font-size:10.5px;letter-spacing:.5px;}
-  td.num,th.num{text-align:right;}
-  tbody tr:hover td{background:rgba(11,11,11,0.04);}
-  .empty{color:var(--muted);font-size:13px;padding:20px 0;text-align:center;}
-  .zero{color:rgba(11,11,11,0.3);}
-  .desc{color:var(--muted);font-size:12px;}
+/* ---------- Filter bar ---------- */
+.filterbar{background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow);padding:16px 20px;display:flex;flex-direction:column;gap:12px;}
+.filterrow{display:flex;align-items:center;gap:16px;flex-wrap:wrap;}
+.filtergroup{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.filtergroup .flabel{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.04em;color:var(--text-muted);margin-right:2px;}
+.seg{display:inline-flex;background:var(--surface-2);border:1px solid var(--border);border-radius:9px;padding:2px;gap:2px;}
+.seg button{
+  font-family:inherit;font-size:12px;font-weight:600;color:var(--text-secondary);
+  background:transparent;border:none;border-radius:7px;padding:6px 11px;cursor:pointer;
+}
+.seg button.active{background:var(--accent);color:#fff;}
+.pill{
+  font-family:inherit;font-size:12px;font-weight:600;color:var(--text-secondary);
+  background:var(--surface-2);border:1px solid var(--border);border-radius:99px;padding:6px 13px;cursor:pointer;
+}
+.pill.active{background:var(--accent-soft);color:var(--accent);border-color:var(--accent);}
+input[type="search"]{
+  background:var(--surface-2);color:var(--text-primary);border:1px solid var(--border);
+  border-radius:9px;padding:7px 12px;font-size:12.5px;font-family:inherit;min-width:200px;
+}
+select{
+  appearance:none;background:var(--surface-2);color:var(--text-primary);border:1px solid var(--border);
+  border-radius:9px;padding:7px 30px 7px 12px;font-size:12.5px;font-family:inherit;font-weight:500;
+  background-image:linear-gradient(45deg,transparent 50%,var(--text-muted) 50%),linear-gradient(135deg,var(--text-muted) 50%,transparent 50%);
+  background-position:calc(100% - 16px) center,calc(100% - 11px) center;background-size:5px 5px,5px 5px;background-repeat:no-repeat;cursor:pointer;
+}
+.linklike{font-size:11px;font-weight:600;color:var(--accent);background:none;border:none;cursor:pointer;font-family:inherit;padding:0;}
+.reset-link{margin-left:auto;}
+.filter-summary{font-size:12px;color:var(--text-muted);}
 
-  /* matrix: sticky store column + sticky header */
-  .matrix-wrap{max-height:70vh;overflow:auto;}
-  .matrix th{position:sticky;top:0;background:#FCFCFB;z-index:2;}
-  .matrix th:first-child,.matrix td:first-child{position:sticky;left:0;background:#FCFCFB;z-index:1;min-width:220px;}
-  .matrix th:first-child{z-index:3;}
-  .matrix td,.matrix th{border-right:1px solid rgba(11,11,11,0.08);}
+/* ---------- Panels ---------- */
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow);padding:20px 22px 22px;overflow-x:auto;}
+.panel-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px;}
+.panel-head h2{font-size:14.5px;font-weight:600;margin:0;letter-spacing:-0.005em;}
+.panel-head .hint{font-size:12px;color:var(--text-muted);}
+.panel-head .headctrls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
 
-  #loadError{display:none;background:rgba(192,57,43,.12);border:1px solid var(--red);color:#D03B3B;
-    padding:12px 16px;border-radius:8px;margin-bottom:18px;font-size:13px;}
-  .hint{color:var(--muted);font-size:11.5px;margin-top:10px;}
+/* ---------- Table ---------- */
+.table-scroll{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;font-size:13px;}
+thead th{text-align:left;font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:0.04em;color:var(--text-muted);padding:0 10px 8px;border-bottom:1px solid var(--border);white-space:nowrap;}
+thead th.num{text-align:right;}
+tbody td{padding:9px 10px;border-bottom:1px solid var(--border);color:var(--text-secondary);vertical-align:top;white-space:nowrap;}
+tbody tr:last-child td{border-bottom:none;}
+tbody td.item{color:var(--text-primary);font-weight:600;font-size:12.5px;}
+tbody td.desc{font-size:12px;white-space:normal;max-width:280px;}
+tbody td.brand{font-size:11.5px;color:var(--text-muted);}
+tbody td.num{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;color:var(--text-primary);}
+.empty-row td{text-align:center;color:var(--text-muted);padding:24px 10px;font-weight:400;}
 
-  @media (max-width:600px){
-    header{padding:16px 12px 12px;} header h1{font-size:18px;}
-    #latestWeek,#lastUpdated{text-align:left;}
-    .country-tabs{padding:12px 12px 0;} .country-tabs button{min-width:0;flex:1;}
-    .filters{padding:12px;gap:8px;} main{padding:16px 12px 32px;}
-    .panel{padding:14px 12px;} table{font-size:12px;} th,td{padding:6px 8px;}
-    select,input[type=search]{max-width:150px;}
-  }
+/* matrix: sticky first column + sticky header */
+.matrix-wrap{max-height:70vh;overflow:auto;border:1px solid var(--border);border-radius:10px;}
+.matrix{min-width:100%;}
+.matrix th{position:sticky;top:0;background:var(--surface-2);z-index:2;}
+.matrix th:first-child,.matrix td:first-child{position:sticky;left:0;background:var(--surface);z-index:1;min-width:190px;white-space:nowrap;}
+.matrix th:first-child{z-index:3;}
+.matrix td,.matrix th{border-right:1px solid var(--border);}
+.matrix td.zero{color:var(--baseline);}
+
+/* ---------- Multi-select store dropdown ---------- */
+.dropdown{position:relative;}
+.dropdown-btn{
+  font-family:inherit;font-size:12.5px;font-weight:600;color:var(--text-secondary);
+  background:var(--surface-2);border:1px solid var(--border);border-radius:9px;padding:7px 12px;cursor:pointer;
+  display:inline-flex;align-items:center;gap:8px;min-width:170px;justify-content:space-between;
+}
+.dropdown-btn.active{border-color:var(--accent);color:var(--accent);}
+.dropdown-panel{
+  display:none;position:absolute;top:calc(100% + 6px);left:0;z-index:30;
+  background:var(--surface-2);border:1px solid var(--border);border-radius:11px;box-shadow:var(--shadow);
+  padding:10px;width:290px;max-height:360px;overflow-y:auto;
+}
+.dropdown-panel.show{display:block;}
+.dropdown-panel input[type="search"]{width:100%;min-width:0;margin-bottom:8px;}
+.dropdown-actions{display:flex;justify-content:space-between;margin-bottom:6px;}
+.chk-row{display:flex;align-items:center;gap:8px;padding:5px 4px;font-size:12.5px;cursor:pointer;border-radius:6px;}
+.chk-row:hover{background:var(--accent-wash);}
+.chk-row .ci-name{flex:1;font-weight:600;color:var(--text-primary);}
+.chk-row .ci-units{color:var(--text-muted);font-size:11px;font-variant-numeric:tabular-nums;}
+
+/* ---------- Weekly trend chart ---------- */
+.chart-wrap{position:relative;}
+.chart-wrap svg{width:100%;height:auto;display:block;overflow:visible;touch-action:pan-y;}
+.chart-wrap svg:focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius:6px;}
+.gridline{stroke:var(--grid);stroke-width:1;shape-rendering:crispEdges;}
+.baseline{stroke:var(--baseline);stroke-width:1;shape-rendering:crispEdges;}
+.axis-label{fill:var(--text-muted);font-size:10.5px;font-family:inherit;}
+.end-label{fill:var(--text-secondary);font-size:10.5px;font-weight:600;font-family:inherit;}
+.end-label.total{fill:var(--text-primary);font-weight:700;}
+.series-line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;}
+.crosshair{stroke:var(--baseline);stroke-width:1;shape-rendering:crispEdges;}
+.trend-empty{padding:44px 10px;text-align:center;color:var(--text-muted);font-size:13px;}
+.tt{
+  position:absolute;pointer-events:none;background:var(--surface-2);border:1px solid var(--border);
+  box-shadow:var(--shadow);border-radius:10px;padding:9px 11px;font-size:12px;min-width:190px;max-width:320px;
+  opacity:0;transition:opacity .1s ease;z-index:5;
+}
+.tt.show{opacity:1;}
+.tt .tt-head{font-size:11px;font-weight:600;color:var(--text-muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:0.04em;}
+.tt .tt-row{display:flex;align-items:center;gap:8px;padding:2px 0;}
+.tt .tt-row.total{padding-bottom:5px;margin-bottom:3px;border-bottom:1px solid var(--border);}
+.tt .tt-key{width:14px;height:3px;border-radius:2px;flex:0 0 auto;}
+.tt .tt-val{font-weight:700;color:var(--text-primary);font-variant-numeric:tabular-nums;min-width:28px;text-align:right;}
+.tt .tt-name{color:var(--text-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.legend{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:12px;align-items:center;}
+.legend-chip{
+  display:inline-flex;align-items:center;gap:7px;font-family:inherit;font-size:12px;font-weight:500;
+  color:var(--text-secondary);background:none;border:1px solid transparent;border-radius:8px;padding:3px 8px;cursor:pointer;
+}
+.legend-chip:hover{border-color:var(--border);}
+.legend-chip[aria-pressed="false"]{opacity:.45;text-decoration:line-through;}
+.legend-chip.static{cursor:default;}
+.legend-chip.static:hover{border-color:transparent;}
+.legend-chip .lkey{width:16px;height:3px;border-radius:2px;flex:0 0 auto;}
+.legend-chip .lunits{color:var(--text-muted);font-size:11px;font-variant-numeric:tabular-nums;}
+details.trend-table{margin-top:12px;}
+details.trend-table summary{font-size:12px;font-weight:600;color:var(--accent);cursor:pointer;}
+details.trend-table .table-scroll{margin-top:10px;}
+details.trend-table td.item{max-width:200px;overflow:hidden;text-overflow:ellipsis;}
+
+/* ---------- Store detail ---------- */
+.detail-pick{display:flex;align-items:center;gap:8px;}
+.detail-pick label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.04em;color:var(--text-muted);}
+.detail-pick select{min-width:260px;max-width:100%;}
+.mini-kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:18px;}
+.mini-kpi{background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:11px 14px;min-width:0;}
+.mini-kpi .label{font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:0.04em;color:var(--text-muted);margin:0 0 5px;}
+.mini-kpi .value{font-size:18px;font-weight:600;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.mini-kpi .value.small{font-size:13.5px;}
+.mini-kpi .value .when{font-size:11px;font-weight:500;color:var(--text-muted);}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start;}
+.two-col > div{min-width:0;}
+.two-col h3{font-size:12.5px;font-weight:600;margin:0 0 10px;color:var(--text-secondary);}
+.dbar{fill:var(--accent);cursor:pointer;}
+.dbar:hover{opacity:0.82;}
+.dbar.zero{fill:var(--grid);}
+.value-label{fill:var(--text-secondary);font-size:10.5px;font-weight:600;font-family:inherit;}
+.trendbadge{font-size:11.5px;font-weight:700;white-space:nowrap;}
+.trendbadge.up{color:var(--good);}
+.trendbadge.down{color:var(--critical);}
+.trendbadge.flag{color:var(--critical);background:var(--critical-soft);padding:1px 6px;border-radius:5px;}
+.trendbadge.new{color:var(--accent);}
+.trendbadge.flat{color:var(--text-muted);}
+.detail-table-scroll{max-height:340px;overflow:auto;}
+tr.clickable{cursor:pointer;}
+tr.clickable:hover td{background:var(--accent-wash);}
+
+footer{text-align:center;font-size:11.5px;color:var(--text-muted);padding-top:4px;}
+
+@media (max-width:860px){
+  .kpis{grid-template-columns:repeat(2,1fr);}
+  .two-col{grid-template-columns:1fr;}
+  .mini-kpis{grid-template-columns:repeat(2,1fr);}
+  select,input[type="search"]{min-width:0;width:100%;}
+  .filterrow{gap:10px;}
+  .pill,.seg button,.iconbtn{padding-block:9px;}
+}
+@media print{
+  body{background:#fff !important;color:#000 !important;padding:0;}
+  .filterbar,.toolbtns{display:none !important;}
+  .panel,.titlebar,.kpi{box-shadow:none !important;border:1px solid #ccc !important;background:#fff !important;}
+}
+
+/* ===========================================================
+   Bunnings additions to the shared Sales-per-Model template.
+   Everything above is byte-identical to the Bing Lee and Harvey
+   Norman model pages, so the family stays visually consistent.
+   =========================================================== */
+
+/* Country switch. Bunnings is the only retailer with two markets, and AUD
+   and NZD must never be added together, so this sits in the titlebar as a
+   mode switch rather than down among the filters. Matches stores.html. */
+.countryseg{
+  display:inline-flex; gap:4px; background:var(--accent-wash);
+  border:1px solid var(--border); border-radius:9px; padding:3px;
+}
+.countryseg button{
+  font:inherit; font-size:12px; font-weight:600; cursor:pointer;
+  padding:6px 14px; border:0; border-radius:6px; background:transparent;
+  color:var(--text-secondary); transition:background .12s, color .12s;
+}
+.countryseg button:hover{ color:var(--text-primary); }
+.countryseg button.active{ background:var(--accent); color:#fff; }
+
+/* Load / error curtain. There is no embedded snapshot to fall back on --
+   136k rows will not fit in a source file -- so a failed load has to say so
+   rather than silently show nothing. */
+.loadstate{ display:none; padding:46px 20px; text-align:center; font-size:13.5px; color:var(--text-secondary); }
+.loadstate.show{ display:block; }
+.loadstate.err{ color:var(--critical); }
+.loadstate .retry{
+  display:inline-block; margin-top:14px; font:inherit; font-size:12px; font-weight:600;
+  cursor:pointer; background:var(--accent); color:#fff; border:0; border-radius:8px; padding:8px 18px;
+}
+.spinner{
+  width:22px; height:22px; margin:0 auto 14px; border-radius:50%;
+  border:2.5px solid var(--border); border-top-color:var(--accent);
+  animation:spin .8s linear infinite;
+}
+@keyframes spin{ to{ transform:rotate(360deg); } }
+@media (prefers-reduced-motion:reduce){ .spinner{ animation-duration:2.4s; } }
+
+/* Scope / category / state use the template's .pill, laid out in a group. */
+.pillgroup{ display:flex; gap:5px; flex-wrap:wrap; }
+
+/* The shared template sizes the KPI strip for the four cards Bing Lee and
+   Harvey Norman show. Bunnings has a fifth (Total $, since this page carries
+   dollars as well as units), which at repeat(4,1fr) wrapped onto a second row
+   on its own. Five across on desktop, degrading sensibly as it narrows. */
+.kpis{ grid-template-columns:repeat(5,1fr); }
+@media (max-width:1180px){ .kpis{ grid-template-columns:repeat(3,1fr); } }
+@media (max-width:780px){  .kpis{ grid-template-columns:repeat(2,1fr); } }
+@media (max-width:460px){  .kpis{ grid-template-columns:1fr; } }
+
+/* "Ranged" is a Bunnings-only column: the sell-out file carries a row for a
+   store that stocks a model even in weeks it sells none, so we can show
+   ranged-but-not-selling. Bing Lee's invoice feed has no equivalent. */
+th.ranged, td.ranged{ color:var(--text-muted); }
+
+/* Money cells line up better tabular. */
+td.num, th.num, .matrix td, .matrix th{ font-variant-numeric:tabular-nums; }
+
+/* Grid/flex children default to min-width:auto and refuse to shrink below
+   their content, which lets a wide chart push the whole page sideways on a
+   phone. Same fix as stores.html. */
+.two-col > *{ min-width:0; }
+.chart-wrap{ min-width:0; }
+.chart-wrap svg{ display:block; width:100%; height:auto; }
+.filtergroup{ min-width:0; }
+.titletext{ min-width:0; }
+
+.searchinput{
+  font:inherit; font-size:12px; padding:6px 10px; border-radius:8px;
+  border:1px solid var(--border); background:var(--surface-2);
+  color:var(--text-primary); min-width:200px;
+}
+.searchinput:focus{ outline:none; border-color:var(--accent); }
+
+#hiddenNote{ font-size:11.5px; color:var(--text-muted); padding-top:10px; text-align:center; }
+
+@media (max-width:860px){
+  .countryseg{ width:100%; }
+  .countryseg button{ flex:1; }
+  .searchinput{ min-width:0; width:100%; }
+}
+@media print{
+  .countryseg,.loadstate,.filterbar .reset-link{ display:none !important; }
+}
 </style>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"></head>
 <body>
+<div class="wrap">
 
-<header>
-  <div>
-    <h1>Sales per Model per Store</h1>
-    <div class="sub">Bunnings weekly sell-out, by product model and store &mdash; companion to the Inventory Tracker</div>
-  </div>
-  <div>
-    <div id="latestWeek"></div>
-    <div id="lastUpdated">Loading&hellip;</div>
-  </div>
-</header>
-
-<div class="country-tabs" id="countryToggle">
-  <button class="active" data-country="AU">Australia</button>
-  <button data-country="NZ">New Zealand</button>
-</div>
-
-<div class="filters">
-  <span class="filter-label">Products</span>
-  <div class="filter-group" id="scopeFilters">
-    <span class="chip active" data-scope="saleout">Saleout list</span>
-    <span class="chip" data-scope="all">All products</span>
+  <div class="titlebar">
+    <div class="dots"><span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span></div>
+    <div class="titletext">
+      <h1>Sales per Model per Store</h1>
+      <p id="subLine">Bunnings Weekly Sell-Out By Product Model &amp; Store</p>
+    </div>
+    <div class="countryseg" id="segCountry">
+      <button data-country="AU" class="active">Australia</button>
+      <button data-country="NZ">New Zealand</button>
+    </div>
+    <span class="freshness" id="freshnessBadge"></span>
+    <button class="srcbadge" id="srcBadge" title="Click to retry loading live data">
+      <span class="dot2"></span><span id="srcBadgeText">Loading&hellip;</span>
+    </button>
+    <div class="toolbtns">
+      <a class="iconbtn" href="stores.html">&larr; Back to Dashboard</a>
+      <button class="iconbtn" id="btnPrint">Print / Save PDF</button>
+    </div>
   </div>
 
-  <span class="filter-label" style="margin-left:14px;">Category</span>
-  <div class="filter-group" id="catFilters">
-    <span class="chip active" data-cat="all">All</span>
-    <span class="chip" data-cat="Philips Locks">Philips Locks</span>
-    <span class="chip" data-cat="Zigbang Locks">Zigbang Locks</span>
-    <span class="chip" data-cat="Philips Safes">Philips Safes</span>
+  <div class="loadstate show" id="loadState">
+    <div class="spinner"></div>
+    Loading Bunnings sales data&hellip;
   </div>
 
-  <span class="filter-label" style="margin-left:14px;">State</span>
-  <div class="filter-group" id="stateFilters"></div>
+  <div id="dash" style="display:none;">
 
-  <span class="filter-label" style="margin-left:14px;">Week From</span>
-  <select id="weekFrom"></select>
-  <span class="filter-label" style="margin-left:6px;">To</span>
-  <select id="weekTo"></select>
-
-  <span class="filter-label" style="margin-left:14px;">Model</span>
-  <input type="search" id="modelSearch" list="modelList" autocomplete="off"
-         placeholder="All models — click or type to filter">
-  <datalist id="modelList"></datalist>
-
-  <span class="filter-label" style="margin-left:8px;">Store</span>
-  <input type="search" id="storeSearch" list="storeList" autocomplete="off"
-         placeholder="All stores — click or type to filter">
-  <datalist id="storeList"></datalist>
-
-  <span class="chip" id="resetFilters" style="margin-left:14px;">Reset</span>
-</div>
-
-<main>
-  <div id="loadError"></div>
-
-  <div class="kpi-row">
+  <div class="kpis" id="kpiStrip">
     <div class="kpi"><div class="label">Total $</div><div class="value" id="kpiTotal">&ndash;</div><div class="sub" id="kpiTotalSub">&nbsp;</div></div>
-    <div class="kpi"><div class="label">Units Sold</div><div class="value" id="kpiUnits">&ndash;</div><div class="sub">&nbsp;</div></div>
+    <div class="kpi"><div class="label">Units Sold</div><div class="value" id="kpiUnits">&ndash;</div><div class="sub" id="kpiUnitsSub">&nbsp;</div></div>
     <div class="kpi"><div class="label">Models Selling</div><div class="value" id="kpiModels">&ndash;</div><div class="sub" id="kpiModelsSub">&nbsp;</div></div>
     <div class="kpi"><div class="label">Stores Selling</div><div class="value" id="kpiStores">&ndash;</div><div class="sub" id="kpiStoresSub">&nbsp;</div></div>
     <div class="kpi"><div class="label">Model / Store Pairs</div><div class="value" id="kpiPairs">&ndash;</div><div class="sub">with sales in range</div></div>
   </div>
 
-  <div class="panel">
-    <h2>
-      By Model
-      <span class="toggle" id="metricToggle">
-        <span class="active" data-metric="sales_value">$</span>
-        <span data-metric="units_sold">Units</span>
-      </span>
-    </h2>
-    <table>
-      <thead><tr>
-        <th>SKU</th><th>Saleout Code</th><th>Category</th><th>Model / Description</th>
-        <th class="num">Total</th><th class="num">Units</th>
-        <th class="num">Stores Selling</th><th class="num">Stores Ranged</th><th class="num">Avg per Selling Store</th>
-      </tr></thead>
-      <tbody id="modelBody"></tbody>
-    </table>
-    <div class="hint">"Ranged" counts stores that carried the model at all; "Selling" counts those that actually sold at least one unit in the selected period.</div>
+  <div class="filterbar">
+    <div class="filterrow">
+      <div class="filtergroup">
+        <span class="flabel">Week From</span>
+        <select id="weekFrom"></select>
+        <span class="flabel" style="margin-left:2px;">To</span>
+        <select id="weekTo"></select>
+      </div>
+
+      <div class="filtergroup">
+        <span class="flabel">Show</span>
+        <div class="seg" id="segMetric">
+          <button data-metric="sales_value" class="active">$</button>
+          <button data-metric="units_sold">Units</button>
+        </div>
+      </div>
+
+      <div class="filtergroup">
+        <span class="flabel">Returns</span>
+        <div class="seg" id="segUnits">
+          <button data-unit="net" class="active">Net</button>
+          <button data-unit="gross">Gross</button>
+        </div>
+      </div>
+
+      <div class="filtergroup">
+        <span class="flabel">Products</span>
+        <div class="seg" id="segScope">
+          <button data-scope="saleout" class="active">Saleout List</button>
+          <button data-scope="all">All Products</button>
+        </div>
+      </div>
+
+      <div class="filtergroup">
+        <span class="flabel">Category</span>
+        <div class="pillgroup" id="catPills"></div>
+      </div>
+    </div>
+
+    <div class="filterrow">
+      <div class="filtergroup">
+        <span class="flabel">State</span>
+        <div class="pillgroup" id="statePills"></div>
+      </div>
+
+      <div class="filtergroup">
+        <span class="flabel">Model</span>
+        <input type="search" class="searchinput" id="modelSearch" list="modelList" autocomplete="off"
+               placeholder="All Models &mdash; Click Or Type To Filter">
+        <datalist id="modelList"></datalist>
+      </div>
+
+      <div class="filtergroup">
+        <span class="flabel">Store</span>
+        <input type="search" class="searchinput" id="storeSearch" list="storeList" autocomplete="off"
+               placeholder="All Stores &mdash; Click Or Type To Filter">
+        <datalist id="storeList"></datalist>
+      </div>
+
+      <button class="linklike reset-link" id="btnReset">Reset Filters</button>
+    </div>
+    <div class="filter-summary" id="filterSummary"></div>
   </div>
 
   <div class="panel">
-    <h2>
-      By Store
-      <span>
-        <button class="btn" id="exportStores">Download CSV</button>
-      </span>
-    </h2>
-    <table>
-      <thead><tr>
-        <th>Store</th><th>State</th>
-        <th class="num">Total</th><th class="num">Units</th>
-        <th class="num">Models Sold</th><th>Top Model</th>
-      </tr></thead>
-      <tbody id="storeBody"></tbody>
-    </table>
+    <div class="panel-head">
+      <h2>Weekly Trend</h2>
+      <div class="headctrls">
+        <span class="hint" id="trendScope"></span>
+        <div class="seg" id="segTrendBy" title="What each line represents">
+          <button data-by="model" class="active">Lines By Model</button>
+          <button data-by="store">Lines By Store</button>
+        </div>
+        <div class="seg" id="segTrendTop" title="How many lines to show before folding the rest into Other">
+          <button data-top="5" class="active">Top 5</button>
+          <button data-top="8">Top 8</button>
+        </div>
+      </div>
+    </div>
+    <div class="chart-wrap" id="trendChart"></div>
+    <div class="legend" id="trendLegend"></div>
+    <details class="trend-table">
+      <summary>Show Table View</summary>
+      <div class="table-scroll"><table id="trendTable"></table></div>
+    </details>
+  </div>
+
+  <div class="panel" id="storeDetail">
+    <div class="panel-head">
+      <h2>Store Detail</h2>
+      <div class="headctrls">
+        <span class="hint" id="detailScope"></span>
+        <div class="detail-pick">
+          <label for="detailStore">Store</label>
+          <select id="detailStore"></select>
+        </div>
+      </div>
+    </div>
+    <div class="mini-kpis" id="detailKpis"></div>
+    <div class="two-col">
+      <div>
+        <h3>Weekly Sales At This Store</h3>
+        <div class="chart-wrap" id="detailChart"></div>
+      </div>
+      <div>
+        <h3>Models Sold At This Store</h3>
+        <div class="table-scroll detail-table-scroll">
+          <table>
+            <thead><tr><th>SKU</th><th>Description</th><th>Category</th><th class="num" id="thDetailVal">Total</th></tr></thead>
+            <tbody id="detailProducts"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
   </div>
 
   <div class="panel">
-    <h2>
-      Model &times; Store Matrix
-      <span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-        <span class="toggle" id="rowLimitToggle">
-          <span class="active" data-limit="40">Top 40 stores</span>
-          <span data-limit="0">All stores</span>
-        </span>
-        <button class="btn" id="exportMatrix">Download full matrix CSV</button>
-      </span>
-    </h2>
+    <div class="panel-head">
+      <h2>By Model</h2>
+      <span class="hint">&ldquo;Selling&rdquo; counts stores with at least one unit sold in the period. &ldquo;Ranged&rdquo; counts stores that carried the model at all, selling or not.</span>
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead><tr>
+          <th>SKU</th><th>Saleout Code</th><th>Category</th><th>Model / Description</th>
+          <th class="num" id="thModelTotal">Total</th><th class="num">Units</th>
+          <th class="num">Stores Selling</th><th class="num ranged">Stores Ranged</th><th class="num">Avg / Selling Store</th>
+        </tr></thead>
+        <tbody id="modelBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <h2>By Store</h2>
+      <div class="headctrls"><button class="iconbtn" id="exportStores">Download CSV</button></div>
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead><tr>
+          <th>Store</th><th>State</th>
+          <th class="num" id="thStoreTotal">Total</th><th class="num">Units</th>
+          <th class="num">Models Sold</th><th>Top Model</th>
+        </tr></thead>
+        <tbody id="storeBody"></tbody>
+      </table>
+    </div>
+    <span class="hint" id="storeTableNote"></span>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <h2>Model &times; Store Matrix</h2>
+      <div class="headctrls">
+        <div class="seg" id="rowLimitToggle">
+          <button data-limit="40" class="active">Top 40 Stores</button>
+          <button data-limit="0">All Stores</button>
+        </div>
+        <button class="iconbtn" id="exportMatrix">Download Full Matrix CSV</button>
+      </div>
+    </div>
     <div class="matrix-wrap">
       <table class="matrix">
         <thead><tr id="matrixHead"></tr></thead>
         <tbody id="matrixBody"></tbody>
       </table>
     </div>
-    <div class="hint">Stores are ordered by total, models by total. Blank cells mean no sales of that model at that store in the selected period. The CSV download always contains every store and model, regardless of the view limit above.</div>
+    <span class="hint">Stores are ordered by total, models by total. Blank cells mean no sales of that model at that store in the period. The CSV download always contains every store and model, regardless of the view limit above.</span>
   </div>
-</main>
 
+  </div><!-- /#dash -->
+
+  <footer>Bunnings &mdash; Sales per Model per Store &middot; internal DDL Group tool. Weeks are labelled by week ending (Sunday). Returns centres, CRCs and non-trade fulfilment centres are excluded, matching the other Bunnings dashboards. Australian figures are AUD and New Zealand NZD &mdash; the two are never added together.</footer>
+</div>
+
+<div class="tt" id="tooltip"></div>
 <script>
+/* ============================================================
+   Bunnings — Sales per Model per Store
+   Rebuilt on the shared retailer template, so it now matches the
+   Bing Lee and Harvey Norman model pages. Bunnings keeps the
+   things those two do not have: an AU/NZ switch, Sam's Saleout
+   product scoping, dollar values alongside units, and a "ranged"
+   count (the Bunnings sell-out file carries a row for a store
+   that stocks a model even in weeks it sells none, so we can
+   tell ranged-but-not-selling from simply absent).
+
+   Same Supabase project and the same three objects as the Store
+   Sales dashboard (stores.html) and the Inventory Tracker
+   (index.html). Dimensions come down once and are rejoined in
+   the browser, which is what keeps a ~136k row load to a few
+   seconds.
+   ============================================================ */
 const SUPABASE_URL = "https://vggbzpvgukprwpopewot.supabase.co";
 const SUPABASE_KEY = "sb_publishable_hG5I11kQ9k5IBYrHaCTkRg_WrwCXYAG";
 const PAGE_SIZE = 25000;
 const CONCURRENCY = 3;
 
-const CURRENCY = { AU: "A$", NZ: "NZ$" };
-let country = "AU";
-const curSym = () => CURRENCY[country] || "$";
-const fmtMoney = n => curSym() + Math.round(n).toLocaleString();
-const fmtNum = n => Math.round(n).toLocaleString();
+const tooltip = document.getElementById('tooltip');
+const SERIES_COLORS = ['var(--s1)','var(--s2)','var(--s3)','var(--s4)','var(--s5)','var(--s6)','var(--s7)','var(--s8)'];
+const LS_COUNTRY = 'bunningsModels.country';
 
-// Memoised: called per row, but only ~60 distinct weeks exist. toLocaleDateString
-// is slow enough that skipping this costs many seconds on a full load.
-const _wCache = new Map();
-const fmtWeek = d => {
-  let v = _wCache.get(d);
-  if(v) return v;
-  const dt = new Date(d + "T00:00:00");
-  dt.setDate(dt.getDate() + 6); // display as week-ending, matching the Display Rollout dashboard
-  v = dt.toLocaleDateString("en-AU", { day:"2-digit", month:"short", year:"2-digit" });
-  _wCache.set(d, v);
-  return v;
-};
+/* ---------- Shared business rules -------------------------------------
+   Copied deliberately, not imported: these pages are standalone files and
+   the rules must stay identical across them. Change one, change all three,
+   or the dashboards stop reconciling.                                   */
 
-// Distribution / returns sites are not stores a rep visits. Kept consistent with
-// the main Inventory Tracker so the two dashboards agree.
+// Distribution and returns sites are not stores a rep visits.
 function isRealStore(name){
   if(!name) return true;
   if(/returns centre/i.test(name)) return false;
@@ -242,21 +588,15 @@ function isRealStore(name){
 }
 
 // Sam's Saleout product list, mapped to Bunnings SKUs. Bunnings descriptions
-// carry the model family but not always the full Saleout suffix (e.g. Saleout
-// "DDL210S-1H" vs Bunnings "DDL210-1H"), so each code maps to a family TOKEN
-// matched against the description with punctuation stripped. Every code listed
-// here resolves to at least one Bunnings SKU and no SKU is claimed by two
-// codes. DDL902-MFVP-11HWS was on Sam's sheet but has no Bunnings equivalent
-// at all, so it has been removed rather than left as a silent dead entry.
-// DDL720-5HWS IS kept: it maps to SKU 1163845, ranged but with no sales — that
-// is a real signal, not a mismatch.
+// carry the model family but not always the full Saleout suffix, so each code
+// maps to a family TOKEN matched against the description with punctuation
+// stripped. NZ ranges far fewer models than AU, hence the separate table.
 const SALEOUT_NZ = {
   "Philips Locks": {
     "7300-5HWS":"7300", "DDL210S-1H":"DDL210-1H", "DDL210S-12H":"DDL210S-12H",
     "DDL615-5HBS":"DDL615"
   }
 };
-
 const SALEOUT_AU = {
   "Philips Locks": {
     "DDL709-FVP-7HWS":"DDL709", "7300-5HWS":"7300", "DDL210S-1H":"DDL210-1H",
@@ -273,12 +613,7 @@ const SALEOUT_AU = {
     "SBX602-6CU":"SBX602-6C"
   }
 };
-
-// NZ has its own, much shorter Saleout list — 4 Philips Locks, no Zigbang or
-// Safes. Applying the AU list to NZ swept in Samsung product NZ does sell but
-// Sam does not track there, so the lists are kept separate per country.
 const SALEOUT_BY_COUNTRY = { AU: SALEOUT_AU, NZ: SALEOUT_NZ };
-// Services and point-of-sale display units are not products Sam tracks.
 const NOT_PRODUCT = /INSTALLATION|DISPLAY BOARD|DISPLAY BOX|CALL OUT/i;
 const nrm = s => (s||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
 
@@ -292,15 +627,66 @@ function classify(desc, ctry){
   return null;
 }
 
-let rows = [];
-let metric = "sales_value";
-let rowLimit = 40;
-let filters = { scope:"saleout", cat:"all", state:"all", weekFrom:null, weekTo:null, model:"", store:"" };
+/* Bunnings wk_start is the MONDAY the week begins. Every Bunnings page
+   labels weeks by the Sunday they end, so +6 days. Memoised: called once
+   per row, and toLocaleDateString is slow enough that skipping the cache
+   costs double-digit seconds on a full load. */
+const _wCache = new Map();
+function fmtWeek(wk){
+  let v = _wCache.get(wk);
+  if(v) return v;
+  const d = new Date(wk + "T00:00:00");
+  d.setDate(d.getDate() + 6);
+  v = d.toLocaleDateString("en-AU", { day:"2-digit", month:"short", year:"2-digit" });
+  _wCache.set(wk, v);
+  return v;
+}
+function weekEndDate(wk){
+  const d = new Date(wk + "T00:00:00");
+  d.setDate(d.getDate() + 6);
+  return d;
+}
 
+const CUR = { AU:"A$", NZ:"NZ$" };
+function fmtMoney(v){
+  const sign = v < 0 ? "-" : "";
+  return sign + (CUR[country] || "$") + Math.abs(Math.round(v)).toLocaleString('en-AU');
+}
+function fmtNum(v){
+  v = Math.round(v*10)/10;
+  const frac = v % 1 === 0 ? 0 : 1;
+  return v.toLocaleString('en-AU', { minimumFractionDigits:frac, maximumFractionDigits:frac });
+}
+// Whichever metric is active, formatted appropriately.
+function fmtVal(v){ return metric === "units_sold" ? fmtNum(v) : fmtMoney(v); }
+
+function niceMax(v){
+  if (v <= 0) return 4;
+  const mag = Math.pow(10, Math.floor(Math.log10(v)));
+  for (const m of [1,1.2,1.5,2,2.5,3,4,5,6,8,10]) if (mag*m >= v) return mag*m;
+  return mag*10;
+}
+function esc(s){
+  return String(s == null ? '' : s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+function showTooltip(evt, container, html){
+  const rect = container.getBoundingClientRect();
+  tooltip.innerHTML = html;
+  tooltip.style.left = (evt.clientX - rect.left) + 'px';
+  tooltip.style.top = (evt.clientY - rect.top) + 'px';
+  tooltip.classList.add('show');
+}
+function hideTooltip(){ tooltip.classList.remove('show'); }
+function saveCountry(c){ try { localStorage.setItem(LS_COUNTRY, c); } catch(e){} }
+function loadCountry(){ try { return localStorage.getItem(LS_COUNTRY); } catch(e){ return null; } }
+
+/* ============ Live data loading ============ */
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-// The NANO Supabase instance intermittently 500s when several large reads land
-// together. Retry before surfacing an error to whoever opened the page.
+// The NANO Supabase instance intermittently 500s when several large reads
+// land together, and refuses the first connection outright when cold.
 async function sbFetch(path, attempt = 0){
   const MAX = 4;
   try{
@@ -314,440 +700,802 @@ async function sbFetch(path, attempt = 0){
     }
     return await r.json();
   }catch(err){
-    if(err instanceof TypeError && attempt < MAX){ await sleep(400 * Math.pow(2, attempt)); return sbFetch(path, attempt+1); }
+    if(err instanceof TypeError && attempt < MAX){ await sleep(400*Math.pow(2,attempt)); return sbFetch(path, attempt+1); }
     throw err;
   }
 }
 
+let ROWS = [];          // every fact row, both countries, real stores only
+let loadedAt = null, loadSecs = null;
+
 async function loadData(){
   const started = performance.now();
-  try{
-    let cnt, tries = 0, netTry = 0;
-    while(true){
-      // A cold Supabase NANO instance refuses the very first connection
-      // outright. That surfaces as a TypeError ("Failed to fetch") with no
-      // HTTP status, so the status-code retry below never sees it. Every
-      // other request on this page retries via sbFetch; this one runs first,
-      // which makes it the most likely to meet a cold start and, until this
-      // guard, the only one that gave up instantly and showed an error.
-      try{
-        cnt = await fetch(SUPABASE_URL + "/rest/v1/bunnings_facts?select=wk_start&limit=1", {
-          headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY, Prefer: "count=exact" }
-        });
-      }catch(err){
-        if(err instanceof TypeError && netTry < 5){
-          await sleep(600 * Math.pow(2, netTry++));
-          continue;
-        }
-        throw err;
-      }
-      if(cnt.ok) break;
-      if((cnt.status >= 500 || cnt.status === 429) && tries < 4){ await sleep(400 * Math.pow(2, tries++)); continue; }
-      throw new Error("Supabase returned " + cnt.status);
-    }
-    const totalRows = parseInt((cnt.headers.get("content-range")||"").split("/")[1], 10) || 0;
-
-    const offsets = [];
-    for(let o = 0; o < totalRows; o += PAGE_SIZE) offsets.push(o);
-    const pages = [];
-    for(let i = 0; i < offsets.length; i += CONCURRENCY){
-      const slice = offsets.slice(i, i + CONCURRENCY).map(o =>
-        sbFetch("bunnings_facts?select=*&order=wk_start.asc&offset=" + o + "&limit=" + PAGE_SIZE));
-      pages.push(...await Promise.all(slice));
-    }
-    const [stores, items] = await Promise.all([
-      sbFetch("bunnings_stores?select=*"),
-      sbFetch("bunnings_items?select=*")
-    ]);
-
-    const smap = new Map(stores.map(s => [s.country + "|" + s.store, s]));
-    const imap = new Map(items.map(i => [i.item, i.description]));
-
-    rows = pages.flat().map(f => {
-      const s = smap.get(f.country + "|" + f.store) || {};
-      return {
-        country: f.country, wk_start: f.wk_start, item: f.item,
-        description: imap.get(f.item) || "",
-        store: f.store, store_name: s.store_name || f.store, state: s.state || "",
-        units_sold: Number(f.units_sold) || 0, sales_value: Number(f.sales_value) || 0,
-        saleCode: null, saleCat: null
-      };
-    }).filter(r => isRealStore(r.store_name));
-
-    // tag each row against the Saleout list (memoised per description)
-    const clsCache = new Map();
-    for(const r of rows){
-      const key = r.country + "|" + r.description;
-      let c = clsCache.get(key);
-      if(c === undefined){ c = classify(r.description, r.country); clsCache.set(key, c); }
-      if(c){ r.saleCode = c.code; r.saleCat = c.cat; }
-    }
-
-    if(!rows.length){
-      const el = document.getElementById("loadError");
-      el.style.display = "block";
-      el.textContent = "Connected to Supabase but found no rows. Import a weekly CSV on the main tracker first.";
-    }
-
-    buildFilters();
-    showLatestWeek();
-    const secs = ((performance.now() - started)/1000).toFixed(1);
-    document.getElementById("lastUpdated").textContent =
-      "Loaded " + new Date().toLocaleString("en-AU",{dateStyle:"medium",timeStyle:"short"}) +
-      "  \u00b7  " + rows.length.toLocaleString() + " rows in " + secs + "s";
-    render();
-  }catch(err){
-    const el = document.getElementById("loadError");
-    el.style.display = "block";
-    el.textContent = "Couldn't load data from Supabase: " + err.message;
-    document.getElementById("lastUpdated").textContent = "Load failed";
-  }
-}
-
-let weekCache = {};
-function weeksFor(c){
-  if(!weekCache[c]) weekCache[c] = [...new Set(rows.filter(r => r.country === c).map(r => r.wk_start))].sort();
-  return weekCache[c];
-}
-
-function showLatestWeek(){
-  const el = document.getElementById("latestWeek");
-  const w = weeksFor(country);
-  if(!w.length){ el.textContent = "No data"; return; }
-  const latest = w[w.length-1];
-  const latestDt = new Date(latest + "T00:00:00");
-  latestDt.setDate(latestDt.getDate() + 6); // week-ending, matching the Display Rollout dashboard
-  const label = latestDt.toLocaleDateString("en-AU",{day:"2-digit",month:"short",year:"numeric"});
-  const wks = Math.floor((Date.now() - latestDt.getTime())/86400000/7);
-  let cls = "fresh", note = "Updated";
-  if(wks >= 4){ cls = "stale"; note = wks + " weeks behind"; }
-  else if(wks >= 2){ cls = "due"; note = wks + " weeks behind"; }
-  el.innerHTML = "Latest Week: " + label + ' <span class="stale-badge ' + cls + '">' + note + "</span>";
-}
-
-// Only show categories the active country actually tracks.
-function rebuildCatChips(){
-  const cats = Object.keys(SALEOUT_BY_COUNTRY[country] || {});
-  document.querySelectorAll("#catFilters .chip").forEach(chip => {
-    const c = chip.dataset.cat;
-    chip.style.display = (c === "all" || cats.includes(c)) ? "" : "none";
-  });
-  if(filters.cat !== "all" && !cats.includes(filters.cat)){
-    filters.cat = "all";
-    document.querySelectorAll("#catFilters .chip").forEach(c => c.classList.remove("active"));
-    document.querySelector('#catFilters .chip[data-cat="all"]').classList.add("active");
-  }
-}
-
-function rebuildStateChips(){
-  const states = [...new Set(rows.filter(r => r.country === country).map(r => r.state))].filter(Boolean).sort();
-  const wrap = document.getElementById("stateFilters");
-  wrap.innerHTML = '<span class="chip active" data-state="all">All</span>' +
-    states.map(s => '<span class="chip" data-state="' + s + '">' + s + '</span>').join("");
-  wrap.querySelectorAll(".chip").forEach(chip => {
-    chip.addEventListener("click", () => {
-      wrap.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
-      chip.classList.add("active");
-      filters.state = chip.dataset.state;
-      render();
-    });
-  });
-}
-
-// Populate the model / store pickers for the active country. These are
-// datalists on a text input rather than <select> so the existing substring
-// behaviour survives: typing a fragment like "SAFE" still matches many records,
-// which a single-select dropdown would have taken away. Picking an option just
-// fills the input with that exact value.
-function rebuildPickers(){
-  const scoped = applyFilters();
-
-  const models = new Map();   // item -> {desc, sales}
-  const stores = new Map();   // store name -> {state, sales}
-  for(const r of scoped){
-    let m = models.get(r.item);
-    if(!m){ m = { desc: r.description || "", sales: 0 }; models.set(r.item, m); }
-    m.sales += r.sales_value;
-    let s = stores.get(r.store_name);
-    if(!s){ s = { state: r.state || "", sales: 0 }; stores.set(r.store_name, s); }
-    s.sales += r.sales_value;
-  }
-
-  // biggest sellers first, so the ones people ask about are at the top
-  document.getElementById("modelList").innerHTML =
-    [...models.entries()].sort((a,b) => b[1].sales - a[1].sales)
-      .map(([sku, m]) => '<option value="' + sku + '">' + sku +
-           (m.desc ? "  \u2014  " + m.desc.slice(0,60) : "") + "</option>").join("");
-
-  document.getElementById("storeList").innerHTML =
-    [...stores.entries()].sort((a,b) => b[1].sales - a[1].sales)
-      .map(([name, s]) => '<option value="' + name + '">' + name +
-           (s.state ? "  \u2014  " + s.state : "") + "</option>").join("");
-}
-
-function rebuildWeeks(){
-  const w = weeksFor(country);
-  const opts = w.map(x => '<option value="' + x + '">' + fmtWeek(x) + '</option>').join("");
-  const f = document.getElementById("weekFrom"), t = document.getElementById("weekTo");
-  f.innerHTML = opts; t.innerHTML = opts;
-  filters.weekFrom = w[0]; filters.weekTo = w[w.length-1];
-  f.value = filters.weekFrom; t.value = filters.weekTo;
-}
-
-function buildFilters(){
-  rebuildCatChips();
-  rebuildStateChips();
-  rebuildWeeks();
-  rebuildPickers();
-
-  document.getElementById("weekFrom").addEventListener("change", e => {
-    filters.weekFrom = e.target.value;
-    if(filters.weekFrom > filters.weekTo){ filters.weekTo = filters.weekFrom; document.getElementById("weekTo").value = filters.weekTo; }
-    render();
-  });
-  document.getElementById("weekTo").addEventListener("change", e => {
-    filters.weekTo = e.target.value;
-    if(filters.weekTo < filters.weekFrom){ filters.weekFrom = filters.weekTo; document.getElementById("weekFrom").value = filters.weekFrom; }
-    render();
-  });
-
-  let deb;
-  const onSearch = () => { clearTimeout(deb); deb = setTimeout(render, 220); };
-  document.getElementById("modelSearch").addEventListener("input", e => { filters.model = e.target.value.trim().toLowerCase(); onSearch(); });
-  document.getElementById("storeSearch").addEventListener("input", e => { filters.store = e.target.value.trim().toLowerCase(); onSearch(); });
-
-  document.getElementById("metricToggle").querySelectorAll("span").forEach(el => {
-    el.addEventListener("click", () => {
-      document.querySelectorAll("#metricToggle span").forEach(s => s.classList.remove("active"));
-      el.classList.add("active");
-      metric = el.dataset.metric;
-      render();
-    });
-  });
-  document.getElementById("rowLimitToggle").querySelectorAll("span").forEach(el => {
-    el.addEventListener("click", () => {
-      document.querySelectorAll("#rowLimitToggle span").forEach(s => s.classList.remove("active"));
-      el.classList.add("active");
-      rowLimit = Number(el.dataset.limit);
-      render();
-    });
-  });
-
-  document.getElementById("countryToggle").querySelectorAll("button").forEach(btn => {
-    btn.addEventListener("click", () => {
-      if(btn.dataset.country === country) return;
-      document.querySelectorAll("#countryToggle button").forEach(b => b.classList.remove("active"));
-      btn.classList.add("active");
-      country = btn.dataset.country;
-      filters.state = "all";
-      rebuildCatChips();
-      rebuildStateChips();
-      rebuildWeeks();
-      rebuildPickers();
-      showLatestWeek();
-      render();
-    });
-  });
-
-  document.getElementById("resetFilters").addEventListener("click", () => {
-    filters.state = "all"; filters.model = ""; filters.store = "";
-    document.getElementById("modelSearch").value = "";
-    document.getElementById("storeSearch").value = "";
-    rebuildStateChips();
-    rebuildWeeks();
-    render();
-  });
-
-  [["scopeFilters","scope"],["catFilters","cat"]].forEach(([id,key]) => {
-    document.getElementById(id).querySelectorAll(".chip").forEach(chip => {
-      chip.addEventListener("click", () => {
-        document.querySelectorAll("#" + id + " .chip").forEach(c => c.classList.remove("active"));
-        chip.classList.add("active");
-        filters[key] = chip.dataset[key];
-        rebuildPickers();
-        render();
+  let cnt, tries = 0, netTry = 0;
+  while(true){
+    // A cold Supabase NANO instance refuses the very first connection
+    // outright. That surfaces as a TypeError ("Failed to fetch") with no
+    // HTTP status, so the status-code retry below never sees it. Every
+    // other request on this page retries via sbFetch; this one runs first,
+    // which makes it the most likely to meet a cold start and, without this
+    // guard, the only one that would give up instantly and show an error.
+    try{
+      cnt = await fetch(SUPABASE_URL + "/rest/v1/bunnings_facts?select=wk_start&limit=1", {
+        headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY, Prefer: "count=exact" }
       });
+    }catch(err){
+      if(err instanceof TypeError && netTry < 5){ await sleep(600 * Math.pow(2, netTry++)); continue; }
+      throw err;
+    }
+    if(cnt.ok) break;
+    if((cnt.status >= 500 || cnt.status === 429) && tries < 4){ await sleep(400 * Math.pow(2, tries++)); continue; }
+    throw new Error("Supabase returned " + cnt.status);
+  }
+  const totalRows = parseInt((cnt.headers.get("content-range")||"").split("/")[1], 10) || 0;
+
+  const offsets = [];
+  for(let o = 0; o < totalRows; o += PAGE_SIZE) offsets.push(o);
+  const pages = [];
+  for(let i = 0; i < offsets.length; i += CONCURRENCY){
+    const slice = offsets.slice(i, i + CONCURRENCY).map(o =>
+      sbFetch("bunnings_facts?select=wk_start,item,store,country,units_sold,sales_value&order=wk_start.asc&offset=" + o + "&limit=" + PAGE_SIZE));
+    pages.push(...await Promise.all(slice));
+  }
+  const [stores, items] = await Promise.all([
+    sbFetch("bunnings_stores?select=*"),
+    sbFetch("bunnings_items?select=*")
+  ]);
+
+  // Store names are not guaranteed unique across store numbers, and several
+  // views key on the display name, so disambiguate collisions with the state.
+  const nameCount = new Map();
+  stores.forEach(s => { const n = s.store_name || s.store; nameCount.set(n, (nameCount.get(n)||0)+1); });
+  const smeta = new Map();
+  stores.forEach(s => {
+    const base = s.store_name || s.store;
+    smeta.set(s.country + "|" + s.store, {
+      name: nameCount.get(base) > 1 && s.state ? base + " (" + s.state + ")" : base,
+      rawName: base, state: s.state || ""
     });
   });
 
-  document.getElementById("exportStores").addEventListener("click", exportStoreCsv);
-  document.getElementById("exportMatrix").addEventListener("click", exportMatrixCsv);
+  const imap = new Map(items.map(i => [i.item, i.description || ""]));
+  const clsCache = new Map();
+
+  ROWS = [];
+  for(const f of pages.flat()){
+    const meta = smeta.get(f.country + "|" + f.store);
+    if(!meta || !isRealStore(meta.rawName)) continue;
+    const desc = imap.get(f.item) || "";
+    const ck = f.country + "|" + f.item;
+    let cls = clsCache.get(ck);
+    if(cls === undefined){ cls = classify(desc, f.country); clsCache.set(ck, cls); }
+    ROWS.push({
+      country: f.country, wk: f.wk_start, item: f.item, desc,
+      store: f.store, storeName: meta.name, state: meta.state,
+      saleCode: cls ? cls.code : null, saleCat: cls ? cls.cat : null,
+      units: Number(f.units_sold) || 0, value: Number(f.sales_value) || 0
+    });
+  }
+  loadedAt = new Date();
+  loadSecs = ((performance.now() - started)/1000).toFixed(1);
+  if(!ROWS.length) throw new Error("Connected to Supabase but found no rows. Import a weekly CSV on the Store Sales dashboard first.");
 }
+
+/* ============ STATE ============ */
+let country = 'AU';
+let metric = 'sales_value';     // 'sales_value' | 'units_sold'
+let unitMode = 'net';           // 'net' | 'gross'
+let rowLimit = 40;
+let trendBy = 'model', trendTop = 5;
+let detailStore = null;
+
+const filters = { scope:'saleout', cat:'all', state:'all', weekFrom:null, weekTo:null, model:'', store:'' };
+
+let COUNTRY_ROWS = [];          // ROWS for the active country, cached on switch
+let WEEKS = [];                 // sorted week keys for the active country
+
+function setCountryRows(){
+  COUNTRY_ROWS = ROWS.filter(r => r.country === country);
+  WEEKS = [...new Set(COUNTRY_ROWS.map(r => r.wk))].sort();
+}
+
+// Net counts returns against sales; gross ignores negative lines entirely.
+function valOf(r){
+  const v = metric === 'units_sold' ? r.units : r.value;
+  return unitMode === 'gross' ? Math.max(v, 0) : v;
+}
+function unitsOf(r){ return unitMode === 'gross' ? Math.max(r.units, 0) : r.units; }
+function moneyOf(r){ return unitMode === 'gross' ? Math.max(r.value, 0) : r.value; }
 
 function applyFilters(){
-  return rows.filter(r =>
-    r.country === country &&
-    (filters.scope === "all" || r.saleCode) &&
-    (filters.cat === "all" || r.saleCat === filters.cat) &&
-    (filters.state === "all" || r.state === filters.state) &&
-    (!filters.weekFrom || (r.wk_start >= filters.weekFrom && r.wk_start <= filters.weekTo)) &&
-    (!filters.model || r.item.toLowerCase().includes(filters.model) || (r.description||"").toLowerCase().includes(filters.model)) &&
-    (!filters.store || (r.store_name||"").toLowerCase().includes(filters.store))
+  const { scope, cat, state, weekFrom, weekTo, model, store } = filters;
+  return COUNTRY_ROWS.filter(r =>
+    (scope === 'all' || r.saleCode) &&
+    (cat === 'all' || r.saleCat === cat) &&
+    (state === 'all' || r.state === state) &&
+    (!weekFrom || (r.wk >= weekFrom && r.wk <= weekTo)) &&
+    (!model || r.item.toLowerCase().includes(model) || (r.desc||'').toLowerCase().includes(model)) &&
+    (!store || (r.storeName||'').toLowerCase().includes(store))
   );
 }
 
-// One pass produces everything the three tables need.
+/* One pass produces everything the tables, matrix, trend and detail need. */
 function aggregate(f){
-  const models = new Map();   // item -> {desc, sales, units, ranged:Set, selling:Set}
-  const stores = new Map();   // store -> {name, state, sales, units, models:Map}
-  const pairs = new Map();    // item|store -> {sales, units}
+  const models = new Map();   // item  -> {desc, code, cat, money, units, ranged:Set, selling:Set}
+  const stores = new Map();   // store -> {name, state, money, units, models:Map}
+  const pairs  = new Map();   // item|store -> {money, units}
+  const weeks  = new Map();   // wk -> {money, units}
 
   for(const r of f){
-    let m = models.get(r.item);
-    if(!m){ m = { desc:r.description, code:r.saleCode, cat:r.saleCat, sales:0, units:0, ranged:new Set(), selling:new Set() }; models.set(r.item, m); }
-    m.sales += r.sales_value; m.units += r.units_sold;
-    m.ranged.add(r.store);
-    if(r.units_sold > 0) m.selling.add(r.store);
+    const u = unitsOf(r), m = moneyOf(r);
 
-    let s = stores.get(r.store);
-    if(!s){ s = { name:r.store_name, state:r.state, sales:0, units:0, models:new Map() }; stores.set(r.store, s); }
-    s.sales += r.sales_value; s.units += r.units_sold;
-    if(r.units_sold > 0 || r.sales_value > 0){
-      s.models.set(r.item, (s.models.get(r.item)||0) + r[metric]);
+    let mo = models.get(r.item);
+    if(!mo){ mo = { desc:r.desc, code:r.saleCode, cat:r.saleCat, money:0, units:0, ranged:new Set(), selling:new Set() }; models.set(r.item, mo); }
+    mo.money += m; mo.units += u;
+    // A row exists for every store that carried the model that week, selling
+    // or not -- that is what makes "ranged" meaningful on Bunnings data.
+    mo.ranged.add(r.store);
+    if(r.units > 0) mo.selling.add(r.store);
+
+    let st = stores.get(r.store);
+    if(!st){ st = { name:r.storeName, state:r.state, money:0, units:0, models:new Map() }; stores.set(r.store, st); }
+    st.money += m; st.units += u;
+    if(r.units > 0 || r.value > 0){
+      const cur = st.models.get(r.item) || { money:0, units:0 };
+      cur.money += m; cur.units += u;
+      st.models.set(r.item, cur);
     }
 
-    const k = r.item + "|" + r.store;
+    const k = r.item + '|' + r.store;
     let p = pairs.get(k);
-    if(!p){ p = { sales:0, units:0 }; pairs.set(k, p); }
-    p.sales += r.sales_value; p.units += r.units_sold;
+    if(!p){ p = { money:0, units:0 }; pairs.set(k, p); }
+    p.money += m; p.units += u;
+
+    let w = weeks.get(r.wk);
+    if(!w){ w = { money:0, units:0 }; weeks.set(r.wk, w); }
+    w.money += m; w.units += u;
   }
-  return { models, stores, pairs };
+  return { models, stores, pairs, weeks };
 }
 
-function render(){
-  const f = applyFilters();
-  const { models, stores, pairs } = aggregate(f);
+// Pull the right number out of an aggregate bucket for the active metric.
+const pick = o => (metric === 'units_sold' ? o.units : o.money);
 
-  const total = f.reduce((s,r) => s + r.sales_value, 0);
-  const units = f.reduce((s,r) => s + r.units_sold, 0);
-  const sellingModels = [...models.values()].filter(m => m.units > 0).length;
-  const sellingStores = [...stores.values()].filter(s => s.units > 0).length;
-  const livePairs = [...pairs.values()].filter(p => p.units > 0).length;
-
-  document.getElementById("kpiTotal").textContent = fmtMoney(total);
-  document.getElementById("kpiTotalSub").textContent =
-    filters.weekFrom ? fmtWeek(filters.weekFrom) + " to " + fmtWeek(filters.weekTo) : "";
-  document.getElementById("kpiUnits").textContent = fmtNum(units);
-  document.getElementById("kpiModels").textContent = fmtNum(sellingModels);
-  document.getElementById("kpiModelsSub").textContent = "of " + models.size + " ranged";
-  document.getElementById("kpiStores").textContent = fmtNum(sellingStores);
-  document.getElementById("kpiStoresSub").textContent = "of " + stores.size + " with stock";
-  document.getElementById("kpiPairs").textContent = fmtNum(livePairs);
-
-  renderModels(models);
-  renderStores(stores);
-  renderMatrix(models, stores, pairs);
+function activeWeeks(){
+  if(!filters.weekFrom) return WEEKS.slice();
+  return WEEKS.filter(w => w >= filters.weekFrom && w <= filters.weekTo);
 }
 
-function renderModels(models){
-  const list = [...models.entries()].sort((a,b) => b[1][metric === "units_sold" ? "units" : "sales"] - a[1][metric === "units_sold" ? "units" : "sales"]);
-  const body = document.getElementById("modelBody");
-  if(!list.length){ body.innerHTML = '<tr><td colspan="9" class="empty">No data for this selection</td></tr>'; return; }
-  body.innerHTML = list.map(([sku, m]) => {
-    const avg = m.selling.size ? (metric === "units_sold" ? m.units : m.sales) / m.selling.size : 0;
-    return '<tr><td>' + sku + '</td><td>' + (m.code || "\u2014") + '</td><td class="desc">' + (m.cat || "\u2014") + '</td><td class="desc">' + (m.desc || "").slice(0,52) + '</td>' +
-      '<td class="num">' + (metric === "units_sold" ? fmtNum(m.units) : fmtMoney(m.sales)) + '</td>' +
-      '<td class="num">' + fmtNum(m.units) + '</td>' +
-      '<td class="num">' + fmtNum(m.selling.size) + '</td>' +
-      '<td class="num">' + fmtNum(m.ranged.size) + '</td>' +
-      '<td class="num">' + (metric === "units_sold" ? fmtNum(avg) : fmtMoney(avg)) + '</td></tr>';
-  }).join("");
-}
-
-function renderStores(stores){
-  const key = metric === "units_sold" ? "units" : "sales";
-  const list = [...stores.entries()].sort((a,b) => b[1][key] - a[1][key]).slice(0, 100);
-  const body = document.getElementById("storeBody");
-  if(!list.length){ body.innerHTML = '<tr><td colspan="6" class="empty">No data for this selection</td></tr>'; return; }
-  body.innerHTML = list.map(([id, s]) => {
-    let top = "", topVal = -1;
-    for(const [item, v] of s.models){ if(v > topVal){ topVal = v; top = item; } }
-    return '<tr><td>' + s.name + '</td><td>' + s.state + '</td>' +
-      '<td class="num">' + (metric === "units_sold" ? fmtNum(s.units) : fmtMoney(s.sales)) + '</td>' +
-      '<td class="num">' + fmtNum(s.units) + '</td>' +
-      '<td class="num">' + fmtNum([...s.models.values()].filter(v => v > 0).length) + '</td>' +
-      '<td class="desc">' + (top || "\u2014") + '</td></tr>';
-  }).join("");
-}
-
-function renderMatrix(models, stores, pairs){
-  const mkey = metric === "units_sold" ? "units" : "sales";
-  const modelList = [...models.entries()].sort((a,b) => b[1][mkey] - a[1][mkey]).map(e => e[0]);
-  let storeList = [...stores.entries()].sort((a,b) => b[1][mkey] - a[1][mkey]);
-  if(rowLimit) storeList = storeList.slice(0, rowLimit);
-
-  const head = document.getElementById("matrixHead");
-  head.innerHTML = '<th>Store</th>' + modelList.map(m => '<th class="num">' + m + '</th>').join("") + '<th class="num">Total</th>';
-
-  const body = document.getElementById("matrixBody");
-  if(!storeList.length || !modelList.length){
-    body.innerHTML = '<tr><td class="empty">No data for this selection</td></tr>';
+/* ============ CHARTS ============ */
+function renderBarChart(container, values, labels){
+  if(!values.length || values.every(v => v === 0)){
+    container.innerHTML = '<div class="trend-empty">No sales match the current filters</div>';
     return;
   }
-  body.innerHTML = storeList.map(([id, s]) => {
-    const cells = modelList.map(m => {
-      const p = pairs.get(m + "|" + id);
-      const v = p ? p[mkey] : 0;
-      if(!v) return '<td class="num zero">&middot;</td>';
-      return '<td class="num">' + (metric === "units_sold" ? fmtNum(v) : fmtMoney(v)) + '</td>';
-    }).join("");
-    return '<tr><td>' + s.name + '</td>' + cells +
-      '<td class="num"><strong>' + (metric === "units_sold" ? fmtNum(s.units) : fmtMoney(s.sales)) + '</strong></td></tr>';
-  }).join("");
+  const W = 900, H = 220, padL = 52, padR = 10, padT = 18, padB = 26;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  const n = values.length;
+  const lo = Math.min(0, ...values);
+  const max = niceMax(Math.max(...values, 1));
+  const min = lo < 0 ? -niceMax(-lo) : 0;
+  const span = max - min || 1;
+  const band = plotW / n;
+  const barW = Math.min(26, band * 0.5);
+  const yAt = v => padT + plotH - ((v - min)/span)*plotH;
+  const ticks = 4;
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Weekly totals">`;
+  for(let i=0;i<=ticks;i++){
+    const val = min + (span/ticks)*i, y = yAt(val);
+    svg += `<line class="gridline" x1="${padL}" x2="${W-padR}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}"/>`;
+    svg += `<text class="axis-label" x="${padL-8}" y="${(y+3).toFixed(1)}" text-anchor="end">${axisTick(val)}</text>`;
+  }
+  const zeroY = yAt(0);
+  values.forEach((v,i)=>{
+    const x = padL + band*i + (band-barW)/2;
+    const y = v >= 0 ? yAt(v) : zeroY;
+    const h = Math.max(Math.abs(yAt(v) - zeroY), v === 0 ? 1.5 : 2);
+    svg += `<rect class="dbar${v===0?' zero':''}" data-i="${i}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" rx="3" ry="3"/>`;
+    const showEvery = Math.max(1, Math.ceil(62 / band));
+    if((n-1-i) % showEvery === 0){
+      svg += `<text class="axis-label" x="${(x+barW/2).toFixed(1)}" y="${H-8}" text-anchor="middle">${labels[i]}</text>`;
+    }
+  });
+  svg += `<line class="baseline" x1="${padL}" x2="${W-padR}" y1="${zeroY.toFixed(1)}" y2="${zeroY.toFixed(1)}"/></svg>`;
+  container.innerHTML = svg;
+  container.querySelectorAll('.dbar').forEach(bar=>{
+    bar.addEventListener('mousemove', evt=>{
+      const i = +bar.getAttribute('data-i');
+      showTooltip(evt, container, `${labels[i]}<span class="sub">${fmtVal(values[i])}</span>`);
+    });
+    bar.addEventListener('mouseleave', hideTooltip);
+  });
 }
 
-/* ---------- CSV export ---------- */
+// Axis ticks stay short so they don't collide: 12k rather than A$12,000.
+function axisTick(v){
+  if(metric === 'units_sold') return Math.round(v).toLocaleString('en-AU');
+  const a = Math.abs(v);
+  if(a >= 1000000) return (v/1000000).toFixed(a >= 10000000 ? 0 : 1).replace(/\.0$/,'') + 'm';
+  if(a >= 1000)    return (v/1000).toFixed(a >= 10000 ? 0 : 1).replace(/\.0$/,'') + 'k';
+  return Math.round(v).toLocaleString('en-AU');
+}
+
+function renderLineChart(container, series, labels){
+  if(!series.length){
+    container.innerHTML = '<div class="trend-empty">No sales match the current filters</div>';
+    return;
+  }
+  const allVals = series.flatMap(s => s.values);
+  if(!allVals.length || allVals.every(v => v === 0)){
+    container.innerHTML = '<div class="trend-empty">No sales match the current filters</div>';
+    return;
+  }
+  const W = 900, H = 280, padL = 56, padR = 16, padT = 18, padB = 26;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  const n = labels.length;
+  const lo = Math.min(0, ...allVals);
+  const max = niceMax(Math.max(...allVals, 1));
+  const min = lo < 0 ? -niceMax(-lo) : 0;
+  const span = max - min || 1;
+  const xAt = i => padL + (n === 1 ? plotW/2 : (plotW/(n-1))*i);
+  const yAt = v => padT + plotH - ((v - min)/span)*plotH;
+  const ticks = 4;
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Weekly trend">`;
+  for(let i=0;i<=ticks;i++){
+    const val = min + (span/ticks)*i, y = yAt(val);
+    svg += `<line class="gridline" x1="${padL}" x2="${W-padR}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}"/>`;
+    svg += `<text class="axis-label" x="${padL-8}" y="${(y+3).toFixed(1)}" text-anchor="end">${axisTick(val)}</text>`;
+  }
+  const showEvery = n > 1 ? Math.max(1, Math.ceil(62 / (plotW/(n-1)))) : 1;
+  labels.forEach((lb,i)=>{
+    if((n-1-i) % showEvery === 0)
+      svg += `<text class="axis-label" x="${xAt(i).toFixed(1)}" y="${H-8}" text-anchor="middle">${lb}</text>`;
+  });
+  svg += `<line class="baseline" x1="${padL}" x2="${W-padR}" y1="${yAt(min<0?0:min).toFixed(1)}" y2="${yAt(min<0?0:min).toFixed(1)}"/>`;
+
+  series.forEach((s,si)=>{
+    const color = SERIES_COLORS[si % SERIES_COLORS.length];
+    let d = '';
+    s.values.forEach((v,i)=>{ d += (i===0?'M':'L') + xAt(i).toFixed(1) + ' ' + yAt(v).toFixed(1) + ' '; });
+    svg += `<path class="series-line" d="${d}" stroke="${color}" fill="none"/>`;
+    s.values.forEach((v,i)=>{
+      svg += `<circle class="dot-pt" data-si="${si}" data-i="${i}" cx="${xAt(i).toFixed(1)}" cy="${yAt(v).toFixed(1)}" r="3.5" fill="${color}" stroke="var(--surface)" stroke-width="1.5"/>`;
+    });
+  });
+  svg += `</svg>`;
+  container.innerHTML = svg;
+  container.querySelectorAll('.dot-pt').forEach(dot=>{
+    dot.addEventListener('mousemove', evt=>{
+      const si = +dot.getAttribute('data-si'), i = +dot.getAttribute('data-i');
+      showTooltip(evt, container, `${esc(series[si].name)} &middot; ${labels[i]}<span class="sub">${fmtVal(series[si].values[i])}</span>`);
+    });
+    dot.addEventListener('mouseleave', hideTooltip);
+  });
+}
+
+/* ============ RENDER: KPIs + summary ============ */
+let lastAgg = null, lastRows = [];
+
+function renderKpis(f, agg){
+  const money = f.reduce((s,r)=>s+moneyOf(r),0);
+  const units = f.reduce((s,r)=>s+unitsOf(r),0);
+  const sellingModels = [...agg.models.values()].filter(m => m.units > 0).length;
+  const sellingStores = [...agg.stores.values()].filter(s => s.units > 0).length;
+  const livePairs     = [...agg.pairs.values()].filter(p => p.units > 0).length;
+
+  document.getElementById('kpiTotal').textContent = fmtMoney(money);
+  document.getElementById('kpiTotalSub').textContent =
+    filters.weekFrom ? fmtWeek(filters.weekFrom) + ' to ' + fmtWeek(filters.weekTo) : '';
+  document.getElementById('kpiUnits').textContent = fmtNum(units);
+  document.getElementById('kpiUnitsSub').textContent =
+    unitMode === 'gross' ? 'before returns' : 'after returns';
+  document.getElementById('kpiModels').textContent = fmtNum(sellingModels);
+  document.getElementById('kpiModelsSub').textContent = 'of ' + agg.models.size + ' ranged';
+  document.getElementById('kpiStores').textContent = fmtNum(sellingStores);
+  document.getElementById('kpiStoresSub').textContent = 'of ' + agg.stores.size + ' with stock';
+  document.getElementById('kpiPairs').textContent = fmtNum(livePairs);
+}
+
+function renderFilterSummary(f){
+  const wks = activeWeeks();
+  const wkTxt = (filters.weekFrom && wks.length < WEEKS.length)
+    ? fmtWeek(filters.weekFrom) + '&ndash;' + fmtWeek(filters.weekTo) + ' (' + wks.length + ' wk' + (wks.length===1?'':'s') + ')'
+    : 'All ' + WEEKS.length + ' weeks';
+  const bits = [
+    (country === 'NZ' ? 'New Zealand' : 'Australia'),
+    'Showing <b>' + wkTxt + '</b>',
+    '<b>' + (filters.scope === 'all' ? 'all products' : "Sam's Saleout list") + '</b>',
+    '<b>' + (filters.cat === 'all' ? 'all categories' : esc(filters.cat)) + '</b>',
+    '<b>' + (filters.state === 'all' ? (country === 'NZ' ? 'both islands' : 'all states') : esc(filters.state)) + '</b>'
+  ];
+  if(filters.model) bits.push('model matching <b>' + esc(filters.model) + '</b>');
+  if(filters.store) bits.push('store matching <b>' + esc(filters.store) + '</b>');
+  bits.push('<b>' + (unitMode === 'gross' ? 'gross' : 'net') + '</b>');
+  bits.push('<b>' + f.length.toLocaleString('en-AU') + '</b> rows');
+  document.getElementById('filterSummary').innerHTML = bits.join(' &middot; ');
+}
+
+/* ============ RENDER: Weekly Trend ============ */
+function renderTrend(f, agg){
+  const wks = activeWeeks();
+  const labels = wks.map(fmtWeek);
+  const idx = {}; wks.forEach((w,i)=>idx[w]=i);
+
+  // Rank whichever dimension the user picked, keep the top N, fold the rest
+  // into "Other" so the chart stays readable without hiding volume.
+  const keyOf = r => trendBy === 'model' ? r.item : r.store;
+  const nameOf = k => trendBy === 'model'
+    ? (k + (agg.models.get(k) && agg.models.get(k).code ? ' (' + agg.models.get(k).code + ')' : ''))
+    : (agg.stores.get(k) ? agg.stores.get(k).name : k);
+
+  const totals = new Map();
+  for(const r of f){
+    const k = keyOf(r);
+    totals.set(k, (totals.get(k)||0) + (metric === 'units_sold' ? unitsOf(r) : moneyOf(r)));
+  }
+  const ranked = [...totals.entries()].sort((a,b)=>b[1]-a[1]);
+  const topKeys = ranked.slice(0, trendTop).map(e=>e[0]);
+  const topSet = new Set(topKeys);
+  const hasOther = ranked.length > topKeys.length;
+
+  const seriesMap = new Map();
+  topKeys.forEach(k => seriesMap.set(k, new Array(wks.length).fill(0)));
+  if(hasOther) seriesMap.set('__other__', new Array(wks.length).fill(0));
+
+  for(const r of f){
+    const i = idx[r.wk];
+    if(i === undefined) continue;
+    const k = keyOf(r);
+    const arr = seriesMap.get(topSet.has(k) ? k : '__other__');
+    if(arr) arr[i] += (metric === 'units_sold' ? unitsOf(r) : moneyOf(r));
+  }
+
+  const series = [...seriesMap.entries()].map(([k,values]) => ({
+    name: k === '__other__' ? 'Other (' + (ranked.length - topKeys.length) + ')' : nameOf(k),
+    values
+  }));
+
+  document.getElementById('trendScope').textContent =
+    (trendBy === 'model' ? ranked.length + ' models' : ranked.length + ' stores') + ' in range';
+  renderLineChart(document.getElementById('trendChart'), series, labels);
+
+  // .lkey / .lunits are the template's own legend parts, so the chips match
+  // the Bing Lee and Harvey Norman pages exactly.
+  document.getElementById('trendLegend').innerHTML = series.map((s,i)=>{
+    const tot = s.values.reduce((a,b)=>a+b,0);
+    return `<span class="legend-chip static"><span class="lkey" style="background:${SERIES_COLORS[i % SERIES_COLORS.length]}"></span>` +
+           `${esc(s.name)}<span class="lunits">${esc(fmtVal(tot))}</span></span>`;
+  }).join('');
+
+  // Table view mirrors the chart exactly, including the Other row.
+  const tbl = document.getElementById('trendTable');
+  tbl.innerHTML =
+    '<thead><tr><th>' + (trendBy === 'model' ? 'Model' : 'Store') + '</th>' +
+    labels.map(l=>'<th class="num">'+esc(l)+'</th>').join('') + '<th class="num">Total</th></tr></thead><tbody>' +
+    series.map(s=>{
+      const tot = s.values.reduce((a,b)=>a+b,0);
+      return '<tr><td class="item">'+esc(s.name)+'</td>' +
+        s.values.map(v=>'<td class="num">'+(v?fmtVal(v):'<span style="opacity:.35">&middot;</span>')+'</td>').join('') +
+        '<td class="num"><strong>'+fmtVal(tot)+'</strong></td></tr>';
+    }).join('') + '</tbody>';
+}
+
+/* ============ RENDER: Store Detail ============ */
+function renderDetailPicker(agg){
+  const sel = document.getElementById('detailStore');
+  const list = [...agg.stores.entries()].sort((a,b)=>pick(b[1])-pick(a[1]));
+  if(!list.length){ sel.innerHTML = '<option>&mdash;</option>'; detailStore = null; return; }
+  if(!detailStore || !agg.stores.has(detailStore)) detailStore = list[0][0];
+  sel.innerHTML = list.map(([id,s]) =>
+    `<option value="${esc(id)}"${id===detailStore?' selected':''}>${esc(s.name)} &mdash; ${esc(fmtVal(pick(s)))}</option>`).join('');
+  sel.value = detailStore;
+}
+
+function renderDetail(f, agg){
+  document.getElementById('thDetailVal').textContent = metric === 'units_sold' ? 'Units' : 'Total';
+  renderDetailPicker(agg);
+  const s = detailStore ? agg.stores.get(detailStore) : null;
+  const kpiBox = document.getElementById('detailKpis');
+  const prodBody = document.getElementById('detailProducts');
+  if(!s){
+    kpiBox.innerHTML = '';
+    prodBody.innerHTML = '<tr><td colspan="4" class="empty-row">No store matches the current filters</td></tr>';
+    renderBarChart(document.getElementById('detailChart'), [], []);
+    document.getElementById('detailScope').textContent = '';
+    return;
+  }
+  document.getElementById('detailScope').textContent = s.state || '';
+
+  const wks = activeWeeks();
+  const idx = {}; wks.forEach((w,i)=>idx[w]=i);
+  const weekly = new Array(wks.length).fill(0);
+  for(const r of f){
+    if(r.store !== detailStore) continue;
+    const i = idx[r.wk];
+    if(i !== undefined) weekly[i] += (metric === 'units_sold' ? unitsOf(r) : moneyOf(r));
+  }
+  const active = weekly.filter(v=>v!==0).length;
+  const best = weekly.indexOf(Math.max(...weekly));
+  const modelsSold = [...s.models.values()].filter(v=>v.units>0).length;
+
+  kpiBox.innerHTML = `
+    <div class="mini-kpi"><div class="label">Total</div><div class="value">${fmtVal(pick(s))}</div></div>
+    <div class="mini-kpi"><div class="label">Units</div><div class="value">${fmtNum(s.units)}</div></div>
+    <div class="mini-kpi"><div class="label">Models Sold</div><div class="value">${fmtNum(modelsSold)}</div></div>
+    <div class="mini-kpi"><div class="label">Active Weeks</div><div class="value">${active} / ${wks.length}</div></div>
+    <div class="mini-kpi"><div class="label">Best Week</div><div class="value">${weekly.length && weekly[best] ? fmtVal(weekly[best]) : '&mdash;'}<span style="font-size:11px;font-weight:500;color:var(--text-muted);"> ${weekly.length && weekly[best] ? '('+wks.map(fmtWeek)[best]+')' : ''}</span></div></div>`;
+
+  renderBarChart(document.getElementById('detailChart'), weekly, wks.map(fmtWeek));
+
+  const rowsOut = [...s.models.entries()]
+    .map(([item,v]) => ({ item, v, m: agg.models.get(item) }))
+    .sort((a,b)=> pick(b.v) - pick(a.v));
+  prodBody.innerHTML = rowsOut.length
+    ? rowsOut.map(x => `<tr><td>${esc(x.item)}</td><td class="desc">${esc((x.m&&x.m.desc||'').slice(0,52))}</td><td class="desc">${esc(x.m&&x.m.cat||'—')}</td><td class="num">${fmtVal(pick(x.v))}</td></tr>`).join('')
+    : '<tr><td colspan="4" class="empty-row">No models sold at this store in the period</td></tr>';
+}
+
+/* ============ RENDER: By Model / By Store / Matrix ============ */
+function renderModels(agg){
+  document.getElementById('thModelTotal').textContent = metric === 'units_sold' ? 'Total Units' : 'Total $';
+  const list = [...agg.models.entries()].sort((a,b)=>pick(b[1])-pick(a[1]));
+  const body = document.getElementById('modelBody');
+  if(!list.length){ body.innerHTML = '<tr><td colspan="9" class="empty-row">No data for this selection</td></tr>'; return; }
+  body.innerHTML = list.map(([sku,m])=>{
+    const avg = m.selling.size ? pick(m) / m.selling.size : 0;
+    return `<tr><td>${esc(sku)}</td><td>${esc(m.code || '—')}</td><td class="desc">${esc(m.cat || '—')}</td>` +
+      `<td class="desc">${esc((m.desc||'').slice(0,52))}</td>` +
+      `<td class="num">${fmtVal(pick(m))}</td>` +
+      `<td class="num">${fmtNum(m.units)}</td>` +
+      `<td class="num">${fmtNum(m.selling.size)}</td>` +
+      `<td class="num ranged">${fmtNum(m.ranged.size)}</td>` +
+      `<td class="num">${fmtVal(avg)}</td></tr>`;
+  }).join('');
+}
+
+const STORE_TABLE_LIMIT = 100;
+function renderStores(agg){
+  document.getElementById('thStoreTotal').textContent = metric === 'units_sold' ? 'Total Units' : 'Total $';
+  const all = [...agg.stores.entries()].sort((a,b)=>pick(b[1])-pick(a[1]));
+  const list = all.slice(0, STORE_TABLE_LIMIT);
+  const body = document.getElementById('storeBody');
+  if(!list.length){
+    body.innerHTML = '<tr><td colspan="6" class="empty-row">No data for this selection</td></tr>';
+    document.getElementById('storeTableNote').textContent = '';
+    return;
+  }
+  body.innerHTML = list.map(([id,s])=>{
+    let top = '', topVal = -Infinity;
+    for(const [item,v] of s.models){ const val = pick(v); if(val > topVal){ topVal = val; top = item; } }
+    return `<tr><td>${esc(s.name)}</td><td>${esc(s.state)}</td>` +
+      `<td class="num">${fmtVal(pick(s))}</td>` +
+      `<td class="num">${fmtNum(s.units)}</td>` +
+      `<td class="num">${fmtNum([...s.models.values()].filter(v=>v.units>0).length)}</td>` +
+      `<td class="desc">${esc(top || '—')}</td></tr>`;
+  }).join('');
+  // Be explicit that the table is capped -- the CSV is not.
+  document.getElementById('storeTableNote').textContent = all.length > list.length
+    ? `Showing the top ${STORE_TABLE_LIMIT} of ${all.length} stores. The CSV download contains all of them.`
+    : '';
+}
+
+function renderMatrix(agg){
+  const modelList = [...agg.models.entries()].sort((a,b)=>pick(b[1])-pick(a[1])).map(e=>e[0]);
+  let storeList = [...agg.stores.entries()].sort((a,b)=>pick(b[1])-pick(a[1]));
+  if(rowLimit) storeList = storeList.slice(0, rowLimit);
+
+  document.getElementById('matrixHead').innerHTML =
+    '<th>Store</th>' + modelList.map(m=>`<th class="num">${esc(m)}</th>`).join('') + '<th class="num">Total</th>';
+
+  const body = document.getElementById('matrixBody');
+  if(!storeList.length || !modelList.length){
+    body.innerHTML = `<tr><td class="empty-row" colspan="${modelList.length+2}">No data for this selection</td></tr>`;
+    return;
+  }
+  body.innerHTML = storeList.map(([id,s])=>{
+    const cells = modelList.map(m=>{
+      const p = agg.pairs.get(m + '|' + id);
+      const v = p ? pick(p) : 0;
+      return v ? `<td class="num">${fmtVal(v)}</td>` : '<td class="num zero">&middot;</td>';
+    }).join('');
+    return `<tr><td>${esc(s.name)}</td>${cells}<td class="num"><strong>${fmtVal(pick(s))}</strong></td></tr>`;
+  }).join('');
+}
+
+/* ============ Master render ============ */
+function render(){
+  const f = applyFilters();
+  const agg = aggregate(f);
+  lastRows = f; lastAgg = agg;
+  renderKpis(f, agg);
+  renderFilterSummary(f);
+  renderTrend(f, agg);
+  renderDetail(f, agg);
+  renderModels(agg);
+  renderStores(agg);
+  renderMatrix(agg);
+  updateFreshnessBadge();
+}
+
+function updateFreshnessBadge(){
+  const badge = document.getElementById('freshnessBadge');
+  if(!WEEKS.length){ badge.textContent = ''; badge.className = 'freshness'; return; }
+  const latest = WEEKS[WEEKS.length-1];
+  const days = Math.floor((Date.now() - weekEndDate(latest).getTime())/86400000);
+  const wks = Math.max(0, Math.floor(days/7));
+  let cls, label;
+  if(wks < 2){ cls='fresh'; label='Up To Date'; }
+  else if(wks < 4){ cls='due'; label=wks+' Wks Behind'; }
+  else { cls='stale'; label=wks+' Wks Behind'; }
+  badge.className = 'freshness ' + cls;
+  badge.textContent = `Latest Week: ${fmtWeek(latest)} · ${label}`;
+}
+
+function updateSourceBadge(ok, msg){
+  const b = document.getElementById('srcBadge');
+  const t = document.getElementById('srcBadgeText');
+  b.classList.toggle('live', !!ok);
+  t.textContent = msg || (ok ? 'Live Data (Supabase)' : 'Load Failed — Click To Retry');
+}
+
+/* ============ FILTER CONTROLS ============ */
+
+// Only show categories the active country actually ranges: NZ carries no
+// safes or Zigbang, so offering those chips there would be misleading.
+function rebuildCatPills(){
+  const cats = Object.keys(SALEOUT_BY_COUNTRY[country] || {});
+  if(filters.cat !== 'all' && !cats.includes(filters.cat)) filters.cat = 'all';
+  const wrap = document.getElementById('catPills');
+  wrap.innerHTML = [['all','All']].concat(cats.map(c=>[c,c]))
+    .map(([v,l]) => `<button class="pill${filters.cat===v?' active':''}" data-cat="${esc(v)}">${esc(l)}</button>`).join('');
+}
+
+function rebuildStatePills(){
+  const states = [...new Set(COUNTRY_ROWS.map(r=>r.state))].filter(Boolean).sort();
+  if(filters.state !== 'all' && !states.includes(filters.state)) filters.state = 'all';
+  const wrap = document.getElementById('statePills');
+  wrap.innerHTML = [['all','All']].concat(states.map(s=>[s,s]))
+    .map(([v,l]) => `<button class="pill${filters.state===v?' active':''}" data-state="${esc(v)}">${esc(l)}</button>`).join('');
+}
+
+/* Model / store pickers are datalists on a text input rather than a <select>
+   so substring search survives: typing "SAFE" still matches many records,
+   which a single-select dropdown would take away. Picking an option just
+   fills the input with that exact value. */
+function rebuildPickers(){
+  const scoped = applyFilters();
+  const models = new Map(), stores = new Map();
+  for(const r of scoped){
+    let m = models.get(r.item);
+    if(!m){ m = { desc:r.desc||'', v:0 }; models.set(r.item, m); }
+    m.v += moneyOf(r);
+    let s = stores.get(r.storeName);
+    if(!s){ s = { state:r.state||'', v:0 }; stores.set(r.storeName, s); }
+    s.v += moneyOf(r);
+  }
+  document.getElementById('modelList').innerHTML =
+    [...models.entries()].sort((a,b)=>b[1].v-a[1].v)
+      .map(([sku,m]) => `<option value="${esc(sku)}">${esc(sku)}${m.desc ? '  —  ' + esc(m.desc.slice(0,60)) : ''}</option>`).join('');
+  document.getElementById('storeList').innerHTML =
+    [...stores.entries()].sort((a,b)=>b[1].v-a[1].v)
+      .map(([name,s]) => `<option value="${esc(name)}">${esc(name)}${s.state ? '  —  ' + esc(s.state) : ''}</option>`).join('');
+}
+
+function rebuildWeeks(){
+  const opts = WEEKS.map(w => `<option value="${w}">${esc(fmtWeek(w))}</option>`).join('');
+  const f = document.getElementById('weekFrom'), t = document.getElementById('weekTo');
+  f.innerHTML = opts; t.innerHTML = opts;
+  filters.weekFrom = WEEKS[0] || null;
+  filters.weekTo = WEEKS[WEEKS.length-1] || null;
+  f.value = filters.weekFrom; t.value = filters.weekTo;
+}
+
+// One delegated handler per pill group, so rebuilding the pills does not
+// orphan listeners.
+function wirePillGroup(id, key, after){
+  document.getElementById(id).addEventListener('click', evt=>{
+    const btn = evt.target.closest('.pill');
+    if(!btn) return;
+    filters[key] = btn.getAttribute('data-' + key);
+    document.querySelectorAll('#'+id+' .pill').forEach(p=>p.classList.toggle('active', p===btn));
+    if(after) after();
+    render();
+  });
+}
+function wireSeg(id, attr, apply, after){
+  document.getElementById(id).addEventListener('click', evt=>{
+    const btn = evt.target.closest('button');
+    if(!btn) return;
+    document.querySelectorAll('#'+id+' button').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    apply(btn.getAttribute(attr));
+    if(after) after();
+    render();
+  });
+}
+
+function resetFilters(){
+  filters.scope = 'saleout'; filters.cat = 'all'; filters.state = 'all';
+  filters.model = ''; filters.store = '';
+  metric = 'sales_value'; unitMode = 'net'; rowLimit = 40;
+  trendBy = 'model'; trendTop = 5;
+  document.getElementById('modelSearch').value = '';
+  document.getElementById('storeSearch').value = '';
+  const setSeg = (id, attr, val) => document.querySelectorAll('#'+id+' button')
+    .forEach(b => b.classList.toggle('active', b.getAttribute(attr) === val));
+  setSeg('segMetric','data-metric','sales_value');
+  setSeg('segUnits','data-unit','net');
+  setSeg('segScope','data-scope','saleout');
+  setSeg('rowLimitToggle','data-limit','40');
+  setSeg('segTrendBy','data-by','model');
+  setSeg('segTrendTop','data-top','5');
+  rebuildCatPills(); rebuildStatePills(); rebuildWeeks(); rebuildPickers();
+  render();
+}
+
+/* ============ CSV export ============ */
 function download(name, text){
-  const blob = new Blob([text], { type:"text/csv;charset=utf-8;" });
-  const a = document.createElement("a");
+  const blob = new Blob([text], { type:'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = name;
-  a.click();
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
   URL.revokeObjectURL(a.href);
 }
 const csvCell = v => {
-  const s = String(v == null ? "" : v);
+  const s = String(v == null ? '' : v);
   return /[",\n]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s;
 };
-const rangeTag = () => (filters.weekFrom || "") + "_to_" + (filters.weekTo || "");
+const rangeTag = () => (filters.weekFrom || '') + '_to_' + (filters.weekTo || '');
 
 function exportStoreCsv(){
-  const f = applyFilters();
-  const { stores } = aggregate(f);
-  const lines = [["Store Number","Store Name","State","Sales","Units","Models Sold"].join(",")];
-  for(const [id, s] of [...stores.entries()].sort((a,b) => b[1].sales - a[1].sales)){
-    lines.push([id, s.name, s.state, s.sales.toFixed(2), s.units,
-      [...s.models.values()].filter(v => v > 0).length].map(csvCell).join(","));
+  const agg = aggregate(applyFilters());
+  const lines = [['Store Number','Store Name','State','Sales','Units','Models Sold'].join(',')];
+  for(const [id,s] of [...agg.stores.entries()].sort((a,b)=>b[1].money-a[1].money)){
+    lines.push([id, s.name, s.state, s.money.toFixed(2), s.units,
+      [...s.models.values()].filter(v=>v.units>0).length].map(csvCell).join(','));
   }
-  download("bunnings_" + country + "_by_store_" + rangeTag() + ".csv", lines.join("\n"));
+  download('bunnings_' + country + '_by_store_' + rangeTag() + '.csv', lines.join('\n'));
 }
 
 function exportMatrixCsv(){
-  const f = applyFilters();
-  const { models, stores, pairs } = aggregate(f);
-  const mkey = metric === "units_sold" ? "units" : "sales";
-  const modelList = [...models.entries()].sort((a,b) => b[1][mkey] - a[1][mkey]).map(e => e[0]);
-  const head = ["Store Number","Store Name","State"]
-    .concat(modelList.map(m => m + " - " + (models.get(m).desc || "").slice(0,40)))
-    .concat(["Total"]);
-  const lines = [head.map(csvCell).join(",")];
-  for(const [id, s] of [...stores.entries()].sort((a,b) => b[1][mkey] - a[1][mkey])){
+  const agg = aggregate(applyFilters());
+  const modelList = [...agg.models.entries()].sort((a,b)=>pick(b[1])-pick(a[1])).map(e=>e[0]);
+  const head = ['Store Number','Store Name','State']
+    .concat(modelList.map(m => m + ' - ' + ((agg.models.get(m).desc)||'').slice(0,40)))
+    .concat(['Total']);
+  const lines = [head.map(csvCell).join(',')];
+  // The CSV always contains every store, regardless of the on-screen limit.
+  for(const [id,s] of [...agg.stores.entries()].sort((a,b)=>pick(b[1])-pick(a[1]))){
     const row = [id, s.name, s.state];
     let tot = 0;
     for(const m of modelList){
-      const p = pairs.get(m + "|" + id);
-      const v = p ? p[mkey] : 0;
+      const p = agg.pairs.get(m + '|' + id);
+      const v = p ? pick(p) : 0;
       tot += v;
-      row.push(metric === "units_sold" ? v : v.toFixed(2));
+      row.push(metric === 'units_sold' ? v : v.toFixed(2));
     }
-    row.push(metric === "units_sold" ? tot : tot.toFixed(2));
-    lines.push(row.map(csvCell).join(","));
+    row.push(metric === 'units_sold' ? tot : tot.toFixed(2));
+    lines.push(row.map(csvCell).join(','));
   }
-  download("bunnings_" + country + "_model_x_store_" + (metric === "units_sold" ? "units_" : "sales_") + rangeTag() + ".csv", lines.join("\n"));
+  download('bunnings_' + country + '_model_x_store_' +
+    (metric === 'units_sold' ? 'units_' : 'sales_') + rangeTag() + '.csv', lines.join('\n'));
 }
 
-loadData();
-</script>
+/* ============ Country switch ============
+   AUD and NZD are never added together, and NZ ranges a different, shorter
+   Saleout list, so switching rebuilds every country-dependent control from
+   scratch rather than trying to carry filters across. */
+function applyCountry(c){
+  country = c;
+  saveCountry(c);
+  document.querySelectorAll('#segCountry button').forEach(b=>
+    b.classList.toggle('active', b.getAttribute('data-country') === c));
+  setCountryRows();
+  detailStore = null;
+  filters.state = 'all'; filters.model = ''; filters.store = '';
+  document.getElementById('modelSearch').value = '';
+  document.getElementById('storeSearch').value = '';
 
+  if(!WEEKS.length){
+    document.getElementById('dash').style.display = 'none';
+    showLoadError('No ' + (c === 'NZ' ? 'New Zealand' : 'Australia') + ' rows found in Supabase yet. Upload a ' + c + ' weekly CSV on the Store Sales dashboard to populate this view.');
+    return;
+  }
+  document.getElementById('loadState').classList.remove('show');
+  document.getElementById('dash').style.display = '';
+  document.getElementById('subLine').textContent =
+    'Bunnings Weekly Sell-Out By Product Model & Store · ' +
+    fmtWeek(WEEKS[0]) + ' – ' + fmtWeek(WEEKS[WEEKS.length-1]) +
+    ' · ' + WEEKS.length + ' Weekly Reports · ' + (c === 'NZ' ? 'New Zealand' : 'Australia');
+
+  rebuildCatPills(); rebuildStatePills(); rebuildWeeks(); rebuildPickers();
+  render();
+}
+
+function showLoadError(msg){
+  const el = document.getElementById('loadState');
+  el.classList.add('show','err');
+  el.innerHTML = esc(msg) + '<br><button class="retry" id="retryLoad">Try again</button>';
+  document.getElementById('retryLoad').addEventListener('click', boot);
+}
+
+/* ============ Boot ============ */
+let wiredOnce = false;
+async function boot(){
+  const ls = document.getElementById('loadState');
+  ls.classList.remove('err');
+  ls.classList.add('show');
+  ls.innerHTML = '<div class="spinner"></div>Loading Bunnings sales data&hellip;';
+  document.getElementById('dash').style.display = 'none';
+  updateSourceBadge(false, 'Connecting…');
+
+  if(!wiredOnce){
+    wiredOnce = true;
+
+    document.getElementById('segCountry').addEventListener('click', evt=>{
+      const btn = evt.target.closest('button');
+      if(!btn || !ROWS.length) return;
+      const c = btn.getAttribute('data-country');
+      if(c !== country) applyCountry(c);
+    });
+
+    wireSeg('segMetric','data-metric', v => { metric = v; });
+    wireSeg('segUnits','data-unit', v => { unitMode = v; }, rebuildPickers);
+    wireSeg('segScope','data-scope', v => { filters.scope = v; }, rebuildPickers);
+    wireSeg('rowLimitToggle','data-limit', v => { rowLimit = Number(v); });
+    wireSeg('segTrendBy','data-by', v => { trendBy = v; });
+    wireSeg('segTrendTop','data-top', v => { trendTop = Number(v); });
+
+    wirePillGroup('catPills','cat', rebuildPickers);
+    wirePillGroup('statePills','state', rebuildPickers);
+
+    document.getElementById('weekFrom').addEventListener('change', e=>{
+      filters.weekFrom = e.target.value;
+      if(filters.weekFrom > filters.weekTo){ filters.weekTo = filters.weekFrom; document.getElementById('weekTo').value = filters.weekTo; }
+      render();
+    });
+    document.getElementById('weekTo').addEventListener('change', e=>{
+      filters.weekTo = e.target.value;
+      if(filters.weekTo < filters.weekFrom){ filters.weekFrom = filters.weekTo; document.getElementById('weekFrom').value = filters.weekFrom; }
+      render();
+    });
+
+    // Debounced: typing a model code would otherwise re-aggregate 130k rows
+    // on every keystroke.
+    let deb;
+    const onSearch = () => { clearTimeout(deb); deb = setTimeout(render, 220); };
+    document.getElementById('modelSearch').addEventListener('input', e=>{ filters.model = e.target.value.trim().toLowerCase(); onSearch(); });
+    document.getElementById('storeSearch').addEventListener('input', e=>{ filters.store = e.target.value.trim().toLowerCase(); onSearch(); });
+
+    document.getElementById('detailStore').addEventListener('change', e=>{
+      detailStore = e.target.value;
+      if(lastRows.length && lastAgg) renderDetail(lastRows, lastAgg);
+    });
+
+    document.getElementById('btnReset').addEventListener('click', resetFilters);
+    document.getElementById('exportStores').addEventListener('click', exportStoreCsv);
+    document.getElementById('exportMatrix').addEventListener('click', exportMatrixCsv);
+    document.getElementById('btnPrint').addEventListener('click', ()=>window.print());
+    document.getElementById('srcBadge').addEventListener('click', boot);
+    window.addEventListener('resize', ()=>{ if(lastAgg) { renderTrend(lastRows, lastAgg); renderDetail(lastRows, lastAgg); } });
+  }
+
+  try{
+    await loadData();
+  }catch(err){
+    updateSourceBadge(false);
+    showLoadError("Couldn't load data from Supabase: " + err.message);
+    return;
+  }
+  updateSourceBadge(true);
+  const saved = loadCountry();
+  applyCountry(saved === 'NZ' || saved === 'AU' ? saved : 'AU');
+}
+
+boot();
+</script>
 </body>
 </html>
